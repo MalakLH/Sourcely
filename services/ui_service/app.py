@@ -1140,7 +1140,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 st.markdown("---")
 
                 # Individual findings
-                for idx, finding in enumerate(sec["findings"], 1):
+                for _idx, finding in enumerate(sec["findings"], 1):
                     severity_colors = {
                         "HIGH": "#EF4444",
                         "MEDIUM": "#F59E0B",
