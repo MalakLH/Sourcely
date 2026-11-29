@@ -1,0 +1,54 @@
+# Version control
+.git
+.github
+
+# Python virtual environments
+.venv
+venv
+**/.venv
+**/venv
+
+# Python caches
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Development tools
+.vscode
+.idea
+
+# Build artifacts
+**/build
+**/dist
+**/*.egg-info
+
+# Test artifacts
+**/.coverage
+**/htmlcov
+**/tests
+
+# Logs
+**/*.log
+
+# Local databases
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Generated vector databases
+services/docs_service/data/vectordb
+
+# Infrastructure
+infrastructure
+
+# Documentation
+README.md
+docs
