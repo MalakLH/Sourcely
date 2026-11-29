@@ -499,6 +499,43 @@ Permanent Kubernetes resources are maintained declaratively under `infrastructur
 
 ---
 
+### Ollama Configuration (Windows + WSL2)
+
+Sourcely reuses the Ollama instance running on the Windows host to avoid deploying an additional LLM server inside Kubernetes.
+
+**Prerequisites:** Ollama installed on Windows with the `qwen3:4b` model available.
+
+```powershell
+ollama pull qwen3:4b
+```
+
+Quit any existing Ollama instance, then start Ollama from Windows PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\infrastructure\kubernetes\ollama\start-ollama.ps1"
+```
+
+Keep this terminal running.
+
+From a separate Ubuntu (WSL2) terminal, configure the Kubernetes endpoint:
+
+```bash
+bash infrastructure/kubernetes/ollama/configure-endpoint.sh
+```
+
+Verify the configuration:
+
+```bash
+sudo k3s kubectl get service ollama -n sourcely
+sudo k3s kubectl get endpointslice ollama-external -n sourcely
+```
+
+The startup scripts automatically discover the Windows host IP. Application services access Ollama through the stable internal address `http://ollama:11434`.
+
+If the WSL network address changes, restart Ollama using the startup script and rerun the endpoint configuration script.
+
+> These scripts target Windows with WSL2 (Ubuntu) and k3s. No machine-specific IP addresses are committed to the repository.
+
 ## 📝 License
 
 MIT License - See LICENSE file for details.
