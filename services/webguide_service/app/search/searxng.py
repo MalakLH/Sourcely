@@ -1,4 +1,5 @@
 import httpx
+
 from app.schema.search_result import SearchResult
 
 

@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+
 from app.schema.search_result import SearchResult
 from app.search.ranking import RankingWeights, rank_results
 

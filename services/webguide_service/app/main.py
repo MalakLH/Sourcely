@@ -7,14 +7,15 @@ Exposes Malak's search and ranking functionality as a REST API.
 import logging
 import os
 
+from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
 # Import Malak's implementations
 from app.schema.search_result import SearchResult
 from app.search.github import GitHubSearchClient, GitHubSearchError
 from app.search.ranking import rank_results
 from app.search.searxng import SearXNGClient, SearXNGError
-from fastapi import FastAPI, HTTPException, status
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
