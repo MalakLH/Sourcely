@@ -1,19 +1,23 @@
 FROM python:3.12-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Copy the agent service
-COPY services/agent_services/pyproject.toml .
-COPY services/agent_services/app ./app
+# Copy project metadata and application source
+COPY pyproject.toml .
+COPY app ./app
 
-# Copy the WebGuide package
-COPY services/webguide_service/pyproject.toml ./webguide_service/pyproject.toml
-COPY services/webguide_service/__init__.py ./webguide_service/__init__.py
-COPY services/webguide_service/app ./webguide_service/app
+# Install application dependencies
+RUN pip install --no-cache-dir .
 
-# Install both Python packages
-RUN pip install --no-cache-dir ./webguide_service \
-    && pip install --no-cache-dir .
+# Create a non-root application user
+RUN groupadd --gid 10001 sourcely \
+    && useradd --uid 10001 --gid 10001 \
+        --create-home sourcely
+
+USER 10001:10001
 
 EXPOSE 8000
 

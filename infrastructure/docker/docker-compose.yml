@@ -3,8 +3,8 @@ services:
 
   agent-service:
     build:
-      context: ../..
-      dockerfile: services/agent_services/Dockerfile
+      context: ../../services/agent_services
+      dockerfile: Dockerfile
 
     container_name: sourcely-agent
 
