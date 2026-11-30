@@ -12,6 +12,8 @@ import httpx
 from PIL import Image, ImageDraw
 from streamlit_ace import st_ace
 
+from utils.api_client import SourcelyAPIClient as ServiceAPIClient
+
 # ============================================================================
 # ASSET HELPERS (MUST BE BEFORE st.set_page_config)
 # ============================================================================
@@ -980,7 +982,11 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
             theme="cobalt",
             height=400,
             key="code_editor_main",
+            auto_update=True,
         )
+
+        if code is None:
+            code = st.session_state.current_code
 
         st.session_state.current_code = code
 
@@ -1010,17 +1016,28 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
         )
 
         # Scanners
+        available_scanners = (
+            ["bandit", "semgrep"]
+            if language == "python"
+            else ["semgrep"]
+        )
+
         scanners = st.multiselect(
             "Scanners",
-            ["bandit", "semgrep", "safety"],
-            default=["bandit", "semgrep"],
+            available_scanners,
+            default=available_scanners,
+            key=f"studio_scanners_{language}",
         )
 
         # LLM explanations
-        st.checkbox(
+        include_explanations = st.checkbox(
             "Generate LLM Explanations",
-            value=True,
-        )
+            value=False,
+            help=(
+                "Generate AI-powered explanations and remediation advice. "
+                "This may significantly increase scan duration."
+                ),
+            )
 
         st.markdown("---")
 
@@ -1046,58 +1063,41 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
             type="secondary",
             use_container_width=True,
             key="run_scan",
+            disabled=not scanners,
         ):
-            # Simulate security scan results
-            st.session_state.security_result = {
-                "total_findings": 4,
-                "high": 2,
-                "medium": 1,
-                "low": 1,
-                "findings": [
-                    {
-                        "severity": "HIGH",
-                        "rule_id": "B608",
-                        "cwe": "CWE-89",
-                        "title": "SQL Injection Vulnerability",
-                        "line": 17,
-                        "code": 'query = f"SELECT * FROM users WHERE id = {user_id}"',
-                        "explanation": "String formatting is used to construct SQL queries, allowing potential SQL injection attacks. An attacker could manipulate the user_id parameter to execute arbitrary SQL commands.",
-                        "fix": 'Use parameterized queries: cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))',
-                    },
-                    {
-                        "severity": "HIGH",
-                        "rule_id": "B307",
-                        "cwe": "CWE-95",
-                        "title": "Use of eval() Detected",
-                        "line": 23,
-                        "code": "result = eval(expression)",
-                        "explanation": "The eval() function executes arbitrary Python code from strings, enabling remote code execution if user input is not sanitized. This is extremely dangerous in production environments.",
-                        "fix": "Use ast.literal_eval() for safe evaluation, or use a math expression parser library like numexpr.",
-                    },
-                    {
-                        "severity": "MEDIUM",
-                        "rule_id": "B105",
-                        "cwe": "CWE-798",
-                        "title": "Hardcoded Password",
-                        "line": 7,
-                        "code": 'DB_PASSWORD = "admin123"',
-                        "explanation": "Hardcoded credentials in source code can be exposed through version control, logs, or decompilation. Use environment variables or secure secret management systems instead.",
-                        "fix": "DB_PASSWORD = os.getenv('DB_PASSWORD')",
-                    },
-                    {
-                        "severity": "LOW",
-                        "rule_id": "B106",
-                        "cwe": "CWE-798",
-                        "title": "Hardcoded API Key",
-                        "line": 6,
-                        "code": 'API_KEY = "sk-prod-a1b2c3d4e5f6g7h8"',
-                        "explanation": "API keys should never be committed to source code. Store them in environment variables or use a secrets management service like AWS Secrets Manager or HashiCorp Vault.",
-                        "fix": "API_KEY = os.getenv('API_KEY')",
-                    },
-                ],
-                "scanners_used": scanners,
-            }
-            st.rerun()
+            st.session_state.security_result = None
+
+            if not code or not code.strip():
+                st.warning("Enter some source code before scanning.")
+            else:
+                import asyncio
+                import time
+
+                client = ServiceAPIClient()
+
+                with st.spinner("Running security analysis..."):
+                    try:
+                        request_start = time.monotonic()
+
+                        result = asyncio.run(
+                            client.scan_code(
+                                code=code,
+                                language=language,
+                                scanners=scanners,
+                                include_explanations=include_explanations,
+                            )
+                        )
+
+                        result["request_duration_seconds"] = (
+                            time.monotonic() - request_start
+                        )
+
+                        result["scanned_language"] = language
+
+                        st.session_state.security_result = result
+
+                    except (httpx.HTTPError, ValueError) as e:
+                        st.error(f"Security scan failed: {e!s}")
 
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -1120,51 +1120,149 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
         # ====================================================================
         # TAB 1: SECURITY FINDINGS
         # ====================================================================
+
         with tab1:
-            if st.session_state.security_result:
+            if st.session_state.security_result is not None:
                 sec = st.session_state.security_result
+
+                status = sec.get("status", "error")
+                findings = sec.get("findings", [])
+                severity_counts = sec.get("findings_by_severity", {})
+                scanner_errors = sec.get("scanner_errors", {})
+                scanners_skipped = sec.get("scanners_skipped", {})
+
+                # Scan execution status
+                if status == "success":
+                    st.success("Security scan completed successfully.")
+                elif status == "partial_success":
+                    st.warning(
+                        "Some scanners failed. "
+                        "Available findings are displayed below."
+                    )
+                else:
+                    st.error(
+                        "Security analysis failed. "
+                        "No reliable scan result is available."
+                    )
+
+                # Scanner failures
+                for scanner, error in scanner_errors.items():
+                    st.error(f"{scanner}: {error}")
+
+                # Skipped scanners
+                for scanner, reason in scanners_skipped.items():
+                    st.warning(f"{scanner} skipped: {reason}")
 
                 # Summary metrics
                 st.markdown("#### Scan Summary")
-                metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
 
-                with metric_col1:
-                    st.metric("Total Findings", sec["total_findings"])
-                with metric_col2:
-                    st.metric("High", sec["high"], delta=None, delta_color="inverse")
-                with metric_col3:
-                    st.metric("Medium", sec["medium"])
-                with metric_col4:
-                    st.metric("Low", sec["low"])
+                metric_cols = st.columns(5)
+
+                metrics = [
+                    ("Total", sec.get("total_findings", 0)),
+                    ("Critical", severity_counts.get("CRITICAL", 0)),
+                    ("High", severity_counts.get("HIGH", 0)),
+                    ("Medium", severity_counts.get("MEDIUM", 0)),
+                    ("Low", severity_counts.get("LOW", 0)),
+                ]
+
+                for column, (label, value) in zip(
+                    metric_cols, metrics, strict=True
+                ):
+                    with column:
+                        st.metric(label, value)
+
+                # Execution metadata
+                scanners_used = sec.get("scanners_used", [])
+
+                if scanners_used:
+                    st.caption(
+                        f"Scanners used: {', '.join(scanners_used)}"
+                    )
+
+                scan_duration = sec.get("scan_duration_seconds", 0)
+                request_duration = sec.get("request_duration_seconds", 0)
+
+                st.caption(
+                    f"Static analysis: {scan_duration:.2f}s | "
+                    f"Total request: {request_duration:.2f}s"
+                )
 
                 st.markdown("---")
 
-                # Individual findings
-                for _idx, finding in enumerate(sec["findings"], 1):
-                    severity_colors = {
-                        "HIGH": "#EF4444",
-                        "MEDIUM": "#F59E0B",
-                        "LOW": "#94A3B8",
-                    }
+                # Empty results
+                if not findings:
+                    if status == "success":
+                        st.success(
+                            "No security issues detected by the selected scanners."
+                        )
+                    elif status == "partial_success":
+                        st.warning(
+                        "No findings from successful scanners, "
+                        "but the analysis was incomplete."
+                    )
 
-                    severity_colors.get(finding["severity"], "#94A3B8")
+                # Individual findings
+                for idx, finding in enumerate(findings, 1):
+                    severity = finding.get("severity", "UNKNOWN")
+                    rule_id = finding.get("rule_id", "N/A")
+                    line = finding.get("line", "?")
+                    scanner = finding.get("scanner", "unknown")
 
                     with st.expander(
-                        f"**[{finding['severity']}]** {finding['title']} (Line {finding['line']})",
-                        expanded=(finding["severity"] == "HIGH"),
+                        f"[{severity}] {rule_id} — Line {line}",
+                        expanded=idx <= 2,
                     ):
+                        st.caption(f"Scanner: {scanner}")
+
                         st.markdown(
-                            f"**Rule ID:** `{finding['rule_id']}`  |  **CWE:** `{finding['cwe']}`"
+                            f"**CWE:** {finding.get('cwe_id') or 'N/A'}"
                         )
 
-                        st.markdown("**Vulnerable Code:**")
-                        st.code(finding["code"], language="python")
+                        st.markdown("**Description:**")
+                        st.write(
+                            finding.get("description", "No description")
+                        )
 
-                        st.markdown("**AI Explanation:**")
-                        st.info(finding["explanation"])
+                        if finding.get("code_snippet"):
+                            st.markdown("**Vulnerable Code:**")
+                            st.code(
+                                finding["code_snippet"],
+                                language=sec.get(
+                                    "scanned_language", "python"
+                                ),
+                            )
 
-                        st.markdown("**Suggested Fix:**")
-                        st.success(finding["fix"])
+                        explanation_source = finding.get(
+                            "explanation_source"
+                        )
+
+                        if explanation_source == "llm":
+                            st.caption("AI-generated explanation")
+                        elif explanation_source == "fallback":
+                            st.warning(
+                                "LLM unavailable or invalid response. "
+                                "Showing fallback guidance."
+                            )
+
+                        if finding.get("explanation"):
+                            st.markdown("**Explanation:**")
+                            st.info(finding["explanation"])
+
+                        if finding.get("fix_suggestion"):
+                            st.markdown("**Suggested Fix:**")
+                            st.write(finding["fix_suggestion"])
+
+                        if finding.get("severity_rationale"):
+                            st.markdown("**Severity Rationale:**")
+                            st.write(finding["severity_rationale"])
+
+                        if finding.get("references"):
+                            st.markdown("**References:**")
+
+                            for reference in finding["references"]:
+                                st.write(reference)
+
             else:
                 st.info("Run a security scan to see findings here.")
 
