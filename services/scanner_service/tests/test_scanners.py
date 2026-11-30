@@ -61,13 +61,18 @@ def test_bandit_scanner_safe_code(safe_python_code):
 
 
 def test_semgrep_scanner_finds_issues(vulnerable_python_code):
-    """Test that Semgrep detects issues."""
+    """Test that Semgrep detects real vulnerabilities."""
     scanner = SemgrepScanner()
-    findings = scanner.scan_code(vulnerable_python_code, language="python")
 
-    # Semgrep should find issues (may vary based on rules)
-    assert isinstance(findings, list)
+    findings = scanner.scan_code(
+        vulnerable_python_code,
+        language="python",
+    )
+
+    assert len(findings) > 0
     assert all(f.scanner == "semgrep" for f in findings)
+    assert all(isinstance(f.severity, SeverityLevel) for f in findings)
+    assert all(f.line > 0 for f in findings)
 
 
 def test_scanner_orchestrator_multiple_scanners(vulnerable_python_code):

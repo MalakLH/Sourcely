@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.models.schemas import ScanFinding, SeverityLevel
+from app.scanners.exceptions import ScannerExecutionError
 
 logger = logging.getLogger(__name__)
 
@@ -29,18 +30,12 @@ class SemgrepScanner:
         }
         return severity_map.get(semgrep_severity.upper(), SeverityLevel.MEDIUM)
 
-    def scan_code(self, code: str, language: str = "python") -> list[ScanFinding]:
-        """
-        Scan code content using Semgrep.
-
-        Args:
-            code: Code content to scan
-            language: Programming language
-
-        Returns:
-            List of ScanFinding objects
-        """
-        # Determine file extension from language
+    def scan_code(
+        self,
+        code: str,
+        language: str = "python",
+    ) -> list[ScanFinding]:
+        """Scan code content using Semgrep."""
         ext_map = {
             "python": ".py",
             "javascript": ".js",
@@ -49,11 +44,17 @@ class SemgrepScanner:
             "go": ".go",
             "ruby": ".rb",
         }
-        extension = ext_map.get(language.lower() if language else "python", ".py")
 
-        # Write code to temporary file
+        extension = ext_map.get(
+            language.lower() if language else "python",
+            ".py",
+        )
+
         with tempfile.NamedTemporaryFile(
-            mode="w", suffix=extension, delete=False, encoding="utf-8"
+            mode="w",
+            suffix=extension,
+            delete=False,
+            encoding="utf-8",
         ) as temp_file:
             temp_file.write(code)
             temp_path = Path(temp_file.name)
@@ -61,36 +62,27 @@ class SemgrepScanner:
         try:
             return self.scan_file(str(temp_path))
         finally:
-            # Clean up temporary file
             temp_path.unlink(missing_ok=True)
 
     def scan_file(self, file_path: str) -> list[ScanFinding]:
-        """
-        Scan a file or directory using Semgrep.
-
-        Args:
-            file_path: Path to file or directory
-
-        Returns:
-            List of ScanFinding objects
-        """
+        """Scan a file or directory using Semgrep."""
         path = Path(file_path)
 
         if not path.exists():
-            logger.error(f"File not found: {file_path}")
-            return []
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Scan target does not exist",
+            )
 
-        # Build semgrep command with auto config (uses registry rules)
         cmd = [
             "semgrep",
-            "--config=auto",  # Use Semgrep Registry rules
+            "--config=auto",
             "--json",
             "--quiet",
             str(path),
         ]
 
         try:
-            # Run semgrep
             result = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -98,25 +90,39 @@ class SemgrepScanner:
                 timeout=settings.scan_timeout_seconds,
             )
 
-            # Semgrep returns 0 on success, even with findings
-            if result.returncode == 0 and result.stdout:
-                return self._parse_semgrep_output(result.stdout, file_path)
-            elif result.returncode != 0:
-                logger.warning(f"Semgrep returned non-zero exit code: {result.stderr}")
-                # Still try to parse output if available
-                if result.stdout:
-                    return self._parse_semgrep_output(result.stdout, file_path)
-            return []
+        except subprocess.TimeoutExpired as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                f"Scan timed out after {settings.scan_timeout_seconds}s",
+            ) from e
 
-        except subprocess.TimeoutExpired:
-            logger.error(f"Semgrep scan timed out after {settings.scan_timeout_seconds}s")
-            return []
-        except FileNotFoundError:
-            logger.error("Semgrep not found. Please install it: pip install semgrep")
-            return []
-        except Exception as e:
-            logger.error(f"Error running Semgrep: {e}")
-            return []
+        except FileNotFoundError as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Semgrep executable not found",
+            ) from e
+
+        except OSError as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Unable to execute Semgrep",
+            ) from e
+
+        if result.returncode != 0:
+            logger.error("Semgrep execution failed: %s", result.stderr)
+
+            raise ScannerExecutionError(
+                self.scanner_name,
+                f"Semgrep exited with code {result.returncode}",
+            )
+
+        if not result.stdout.strip():
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Semgrep returned no output",
+            )
+
+        return self._parse_semgrep_output(result.stdout, file_path)
 
     def _parse_semgrep_output(self, output: str, scanned_path: str) -> list[ScanFinding]:
         """
@@ -132,8 +138,24 @@ class SemgrepScanner:
         try:
             data = json.loads(output)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse Semgrep output: {e}")
-            return []
+            raise ScannerExecutionError(
+            self.scanner_name,
+                "Semgrep returned invalid JSON",
+            ) from e
+
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Semgrep returned an invalid response structure",
+            )
+
+        if data.get("errors"):
+            logger.error("Semgrep analysis errors: %s", data["errors"])
+
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Semgrep reported analysis errors",
+            )
 
         findings = []
         results = data.get("results", [])

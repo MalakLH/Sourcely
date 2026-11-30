@@ -4,9 +4,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from app.scanners.exceptions import ScannerExecutionError
 from app.core.config import settings
 from app.models.schemas import ScanFinding, SeverityLevel
+from app.scanners.exceptions import ScannerExecutionError
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +42,10 @@ class BanditScanner:
             List of ScanFinding objects
         """
         if language and language.lower() != "python":
-            logger.info(f"Bandit only supports Python, skipping for language: {language}")
-            return []
+            raise ScannerExecutionError(
+                self.scanner_name,
+                f"Bandit does not support language: {language}",
+            )
 
         # Write code to temporary file
         with tempfile.NamedTemporaryFile(
@@ -59,31 +61,23 @@ class BanditScanner:
             temp_path.unlink(missing_ok=True)
 
     def scan_file(self, file_path: str) -> list[ScanFinding]:
-        """
-        Scan a file or directory using Bandit.
-
-        Args:
-            file_path: Path to Python file or directory
-
-        Returns:
-            List of ScanFinding objects
-        """
+        """Scan a Python file or directory using Bandit."""
         path = Path(file_path)
 
         if not path.exists():
-            logger.error(f"File not found: {file_path}")
-            return []
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Scan target does not exist",
+            )
 
-        # Build bandit command
-        cmd = [
-            "bandit",
-            "-r" if path.is_dir() else "-f",
-            "json",
-            str(path),
-        ]
+        cmd = ["bandit"]
+
+        if path.is_dir():
+            cmd.append("-r")
+
+        cmd.extend(["-f", "json", str(path)])
 
         try:
-            # Run bandit
             result = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -91,23 +85,39 @@ class BanditScanner:
                 timeout=settings.scan_timeout_seconds,
             )
 
-            # Bandit returns non-zero exit code when findings are detected
-            # We still want to parse the results
-            if result.stdout:
-                return self._parse_bandit_output(result.stdout, file_path)
-            else:
-                logger.warning(f"No output from Bandit: {result.stderr}")
-                return []
+        except subprocess.TimeoutExpired as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                f"Scan timed out after {settings.scan_timeout_seconds}s",
+            ) from e
 
-        except subprocess.TimeoutExpired:
-            logger.error(f"Bandit scan timed out after {settings.scan_timeout_seconds}s")
-            return []
-        except FileNotFoundError:
-            logger.error("Bandit not found. Please install it: pip install bandit")
-            return []
-        except Exception as e:
-            logger.error(f"Error running Bandit: {e}")
-            return []
+        except FileNotFoundError as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Bandit executable not found",
+            ) from e
+
+        except OSError as e:
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Unable to execute Bandit",
+            ) from e
+
+        if result.returncode not in (0, 1):
+            logger.error("Bandit execution failed: %s", result.stderr)
+
+            raise ScannerExecutionError(
+                self.scanner_name,
+                f"Bandit exited with code {result.returncode}",
+            )
+
+        if not result.stdout.strip():
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Bandit returned no output",
+            )
+
+        return self._parse_bandit_output(result.stdout, file_path)
 
     def _parse_bandit_output(self, output: str, scanned_path: str) -> list[ScanFinding]:
         """
@@ -123,8 +133,24 @@ class BanditScanner:
         try:
             data = json.loads(output)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse Bandit output: {e}")
-            return []
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Bandit returned invalid JSON",
+            ) from e
+
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Bandit returned an invalid response structure",
+            )
+
+        if data.get("errors"):
+            logger.error("Bandit analysis errors: %s", data["errors"])
+
+            raise ScannerExecutionError(
+                self.scanner_name,
+                "Bandit could not analyze all requested files",
+            )
 
         findings = []
         results = data.get("results", [])
