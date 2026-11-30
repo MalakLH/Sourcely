@@ -96,8 +96,8 @@ services:
 
   scanner-service:
     build:
-      context: ../..
-      dockerfile: services/scanner_service/Dockerfile
+      context: ../../services/scanner_service
+      dockerfile: Dockerfile
 
     container_name: sourcely-scanner
 
@@ -108,7 +108,8 @@ services:
       - ../../.env
 
     environment:
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      - APP_PORT=8004
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
 
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from app.scanners.exceptions import ScannerExecutionError
 from app.core.config import settings
 from app.models.schemas import ScanFinding, SeverityLevel
 

@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -49,7 +50,10 @@ class ScanRequest(BaseModel):
 class ScanResponse(BaseModel):
     """Response schema for code scanning."""
 
-    status: str = Field(..., description="Scan status (success/error)")
+    status: Literal["success", "partial_success", "error"] = Field(
+        ...,
+        description="Overall scan execution status",
+    )
     findings: list[ScanFinding] = Field(default_factory=list, description="List of findings")
     total_findings: int = Field(..., description="Total number of findings")
     findings_by_severity: dict[str, int] = Field(
@@ -57,6 +61,15 @@ class ScanResponse(BaseModel):
     )
     scan_duration_seconds: float = Field(..., description="Time taken to complete scan")
     scanners_used: list[str] = Field(default_factory=list, description="Scanners that were run")
+    scanner_errors: dict[str, str] = Field(
+        default_factory=dict,
+        description="Execution errors grouped by scanner",
+    )
+
+    scanners_skipped: dict[str, str] = Field(
+        default_factory=dict,
+        description="Skipped scanners and their reasons",
+    )
 
 
 class ExplanationRequest(BaseModel):
