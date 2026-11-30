@@ -9,7 +9,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Sourcely Docs Expert"
     app_env: str = "development"
-    app_port: int = 8001
+    app_port: int = 8002
     log_level: str = "INFO"
 
     # Embedding model
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     embedding_dimension: int = 384
 
     # LanceDB settings - data directory inside container
-    lancedb_path: str = "/app/data/vectordb"
+    lancedb_path: str = str(ROOT_DIR / "data" / "vectordb")
     docs_table_name: str = "kubernetes_docs"
 
     # Chunking settings
@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     similarity_threshold: float = 0.3
 
     # Documentation source
-    docs_raw_path: str = str(ROOT_DIR / "services" / "docs_service" / "data" / "raw")
+    docs_raw_path: str = str(ROOT_DIR / "data" / "raw")
 
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",

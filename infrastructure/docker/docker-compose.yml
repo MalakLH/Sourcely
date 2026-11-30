@@ -64,8 +64,8 @@ services:
 
   docs-service:
     build:
-      context: ../..
-      dockerfile: services/docs_service/Dockerfile
+      context: ../../services/docs_service
+      dockerfile: Dockerfile
 
     container_name: sourcely-docs
 
@@ -75,9 +75,16 @@ services:
     env_file:
       - ../../.env
 
+    environment:
+      APP_PORT: "8002"
+      DOCS_RAW_PATH: /app/data/raw
+      LANCEDB_PATH: /app/data/vectordb
+      HF_HOME: /app/model-cache
+
     volumes:
       - ../../services/docs_service/app:/app/app
       - ../../services/docs_service/data:/app/data
+      - docs_model_cache:/app/model-cache
 
     command: >
       uvicorn app.main:app
@@ -197,3 +204,4 @@ services:
 
 volumes:
   sandbox_ledger_data:
+  docs_model_cache:

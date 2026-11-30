@@ -14,6 +14,7 @@ data:
 
   LANCEDB_PATH: "/app/data/vectordb"
   DOCS_TABLE_NAME: "kubernetes_docs"
+  DOCS_RAW_PATH: "/app/data/raw"
 
   CHUNK_OVERLAP_PERCENT: "0.125"
   MAX_CHUNK_TOKENS: "512"
@@ -21,3 +22,10 @@ data:
 
   DEFAULT_TOP_K: "5"
   SIMILARITY_THRESHOLD: "0.3"
+  
+  DOCS_RAW_PATH: "/app/data/raw"
+  LANCEDB_PATH: "/app/data/vectordb"
+  HF_HOME: "/app/model-cache"
+  TOKENIZERS_PARALLELISM: "false"
+  OMP_NUM_THREADS: "2"
+  MKL_NUM_THREADS: "2"
