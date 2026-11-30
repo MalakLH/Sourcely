@@ -8,7 +8,6 @@ WORKDIR /app
 # Copy project metadata and Python source
 COPY pyproject.toml .
 COPY app.py .
-COPY components ./components
 COPY utils ./utils
 
 # Install application dependencies

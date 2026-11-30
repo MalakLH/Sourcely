@@ -176,7 +176,6 @@ services:
 
     volumes:
       - ../../services/ui_service/app.py:/app/app.py
-      - ../../services/ui_service/components:/app/components
       - ../../services/ui_service/utils:/app/utils
 
     restart: unless-stopped

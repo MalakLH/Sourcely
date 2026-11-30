@@ -41,28 +41,34 @@ class SourcelyAPIClient:
 
         self.timeout = timeout
 
-    async def query_agent(self, query: str, code: str | None = None) -> dict:
-        """
-        Send a query to the agent service.
+    async def query_agent(
+        self,
+        query: str,
+        code: str | None = None,
+    ) -> dict:
+        """Send a query to the agent service."""
 
-        Args:
-            query: User's question or request
-            code: Optional code snippet to execute
-
-        Returns:
-            Response from agent with answer and metadata
-        """
         payload = {"query": query}
+
         if code:
             payload["code"] = code
 
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            response = await client.post(
-                f"{self.agent_url}/api/query",
-                json=payload,
-            )
-            response.raise_for_status()
-            return response.json()
+        try:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                response = await client.post(
+                    f"{self.agent_url}/api/query",
+                    json=payload,
+                )
+                response.raise_for_status()
+                return response.json()
+
+        except (httpx.HTTPError, ValueError) as e:
+            return {
+                "status": "error",
+                "answer": f"Error: {e!s}",
+                "tool_used": None,
+                "sources": [],
+            }
 
     async def scan_code(
         self,

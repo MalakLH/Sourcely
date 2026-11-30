@@ -12,7 +12,7 @@ import httpx
 from PIL import Image, ImageDraw
 from streamlit_ace import st_ace
 
-from utils.api_client import SourcelyAPIClient as ServiceAPIClient
+from utils.api_client import SourcelyAPIClient 
 
 # ============================================================================
 # ASSET HELPERS (MUST BE BEFORE st.set_page_config)
@@ -595,39 +595,6 @@ def inject_custom_css():
 # ============================================================================
 
 
-class SourcelyAPIClient:
-    """Client for Sourcely Agent API."""
-
-    def __init__(self, base_url: str | None = None):
-        self.base_url = (
-            base_url
-            or os.getenv(
-                "AGENT_SERVICE_URL",
-                "http://localhost:8000",
-            )
-        ).rstrip("/")
-        self.timeout = 120.0
-
-    async def query_agent(self, query: str, code: str | None = None) -> dict:
-        """Query the agent."""
-        try:
-            payload = {"query": query}
-            if code:
-                payload["code"] = code
-
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(f"{self.base_url}/api/query", json=payload)
-                response.raise_for_status()
-                return response.json()
-        except (httpx.HTTPError, ValueError) as e:
-            return {
-                "status": "error",
-                "answer": f"Error: {e!s}",
-                "tool_used": None,
-                "sources": [],
-            }
-
-
 # ============================================================================
 # WELCOME HERO
 # ============================================================================
@@ -1073,7 +1040,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 import asyncio
                 import time
 
-                client = ServiceAPIClient()
+                client = SourcelyAPIClient()
 
                 with st.spinner("Running security analysis..."):
                     try:

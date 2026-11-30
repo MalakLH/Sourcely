@@ -27,7 +27,7 @@ py-modules = ["app"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["components*", "utils*"]
+include = ["utils*"]
 
 [tool.ruff]
 line-length = 100
