@@ -1,6 +1,7 @@
 """Scanner interface component for code security analysis."""
 
 import asyncio
+import time
 
 import httpx
 import streamlit as st
@@ -39,19 +40,28 @@ def render_scanner_interface(api_client: SourcelyAPIClient):
         )
 
         # Scanner selection
-        available_scanners = ["bandit", "semgrep"]
+        available_scanners = (
+            ["bandit", "semgrep"]
+            if language == "python"
+            else ["semgrep"]
+        )
         selected_scanners = st.multiselect(
             "Scanners",
             available_scanners,
             default=available_scanners,
+            key=f"scanner_selection_{language}",
         )
 
         # Include explanations
-        include_explanations = st.checkbox("Generate LLM Explanations", value=True)
+        include_explanations = st.checkbox("Generate LLM Explanations", value=True, help=(
+        "Generate detailed AI explanations and remediation advice. "
+        "This may significantly increase scan duration."
+        ),
+    )
 
         # Scan button
         scan_button = st.button(
-            "🔍 Run Vulnerability Scan", type="primary", use_container_width=True
+            "🔍 Run Vulnerability Scan", type="primary", use_container_width=True, disabled=not selected_scanners,
         )
 
     with col1:
@@ -116,6 +126,7 @@ function displayMessage(msg) {
         with st.spinner("Scanning code for vulnerabilities..."):
             try:
                 # Run scan
+                request_start = time.monotonic()
                 scan_result = asyncio.run(
                     api_client.scan_code(
                         code=code_content,
@@ -124,6 +135,27 @@ function displayMessage(msg) {
                         include_explanations=include_explanations,
                     )
                 )
+                request_duration = time.monotonic() - request_start
+
+                # Display scanner execution status
+                scan_status = scan_result.get("status", "error")
+                scanner_errors = scan_result.get("scanner_errors", {})
+                scanners_skipped = scan_result.get("scanners_skipped", {})
+
+                if scan_status == "error":
+                    st.error("Scan failed. No scanner completed successfully.")
+
+                elif scan_status == "partial_success":
+                    st.warning(
+                    "Scan incomplete. Some scanners failed. "
+                    "The results may not cover all vulnerabilities."
+                    )
+
+                for scanner, reason in scanner_errors.items():
+                    st.error(f"{scanner.capitalize()}: {reason}")
+
+                for scanner, reason in scanners_skipped.items():
+                    st.info(f"{scanner.capitalize()} skipped: {reason}")
 
                 # Display summary
                 col1, col2, col3, col4 = st.columns(4)
@@ -150,7 +182,20 @@ function displayMessage(msg) {
                 findings = scan_result.get("findings", [])
 
                 if not findings:
-                    st.success("✅ No security issues found!")
+                    if scan_status == "success":
+                        st.success(
+                            "No security issues detected by the completed scanners."
+                        )
+
+                    elif scan_status == "partial_success":
+                        st.warning(
+                            "No issues detected by the completed scanners, "
+                            "but the analysis is incomplete."
+                        )
+
+                    else:
+                        st.info("No reliable scan results are available.")
+
                 else:
                     # Group findings by severity
                     severity_order = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
@@ -210,18 +255,47 @@ function displayMessage(msg) {
                                     st.markdown("**Code:**")
                                     st.code(finding["code_snippet"], language=language)
 
-                                # LLM Explanation (if available)
-                                if include_explanations and finding.get("explanation"):
-                                    st.markdown("---")
-                                    st.markdown("**🤖 AI-Generated Explanation:**")
+                                
+                                # Security explanation
+                                if finding.get("explanation"):
+                                    st.divider()
+
+                                    explanation_source = finding.get("explanation_source")
+
+                                    if explanation_source == "llm":
+                                        st.markdown("**🤖 AI-Generated Explanation**")
+
+                                    elif explanation_source == "fallback":
+                                        st.markdown("**🛡️ Scanner-Based Explanation**")
+                                        st.warning(
+                                            "AI explanation unavailable. "
+                                            "Displaying scanner-based guidance instead."
+                                        )
+
+                                    else:
+                                        st.markdown("**Security Explanation**")
+
                                     st.info(finding["explanation"])
 
-                                # Fix suggestion
+                                elif include_explanations:
+                                    st.caption("No explanation is available for this finding.")
+
+                                # Remediation advice
                                 if finding.get("fix_suggestion"):
-                                    st.markdown("**💡 Suggested Fix:**")
-                                    st.code(
-                                        finding["fix_suggestion"], language=language
-                                    )
+                                    st.markdown("**💡 Recommended Remediation**")
+                                    st.markdown(finding["fix_suggestion"])
+
+                                # Severity rationale
+                                if finding.get("severity_rationale"):
+                                    st.markdown("**Severity Rationale**")
+                                    st.write(finding["severity_rationale"])
+
+                                # Security references
+                                if finding.get("references"):
+                                    st.markdown("**📚 Security References**")
+
+                                    for reference in finding["references"]:
+                                        st.write(reference)
 
                 # Display scan metadata
                 st.divider()
@@ -232,7 +306,8 @@ function displayMessage(msg) {
                     )
                 with col2:
                     duration = scan_result.get("scan_duration_seconds", 0)
-                    st.caption(f"Scan completed in {duration:.2f}s")
+                    st.caption(f"Scan analysis: {duration:.2f}s")
+                    st.caption(f"Total request: {request_duration:.2f}s")
 
             except (httpx.HTTPError, ValueError) as e:
                 st.error(f"❌ Scan failed: {e!s}")

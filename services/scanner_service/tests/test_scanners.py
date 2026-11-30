@@ -52,14 +52,13 @@ def test_bandit_scanner_finds_vulnerabilities(vulnerable_python_code):
 
 
 def test_bandit_scanner_safe_code(safe_python_code):
-    """Test Bandit on safe code."""
+    """Verify that Bandit reports no findings for known safe code."""
     scanner = BanditScanner()
     findings = scanner.scan_code(safe_python_code)
 
-    # Safe code should have few or no findings
-    assert isinstance(findings, list)
+    assert findings == []
 
-
+@pytest.mark.semgrep
 def test_semgrep_scanner_finds_issues(vulnerable_python_code):
     """Test that Semgrep detects real vulnerabilities."""
     scanner = SemgrepScanner()
@@ -74,7 +73,19 @@ def test_semgrep_scanner_finds_issues(vulnerable_python_code):
     assert all(isinstance(f.severity, SeverityLevel) for f in findings)
     assert all(f.line > 0 for f in findings)
 
+@pytest.mark.semgrep
+def test_semgrep_scanner_safe_code(safe_python_code):
+    """Verify that Semgrep reports no findings for known safe code."""
+    scanner = SemgrepScanner()
 
+    findings = scanner.scan_code(
+        safe_python_code,
+        language="python",
+    )
+
+    assert findings == []
+
+@pytest.mark.semgrep
 def test_scanner_orchestrator_multiple_scanners(vulnerable_python_code):
     """Test running multiple scanners together."""
     orchestrator = ScannerOrchestrator()
@@ -85,10 +96,20 @@ def test_scanner_orchestrator_multiple_scanners(vulnerable_python_code):
     )
 
     assert response.status == "success"
-    assert len(response.scanners_used) >= 1
-    assert response.total_findings >= 0
-    assert "LOW" in response.findings_by_severity
+    assert set(response.scanners_used) == {"bandit", "semgrep"}
+    assert response.total_findings > 0
+    assert response.scanner_errors == {}
+    assert response.scanners_skipped == {}
     assert response.scan_duration_seconds > 0
+
+    assert sum(response.findings_by_severity.values()) == (
+        response.total_findings
+    )
+
+    assert {f.scanner for f in response.findings} == {
+        "bandit",
+        "semgrep",
+    }
 
 
 def test_scanner_orchestrator_single_scanner(vulnerable_python_code):
@@ -105,19 +126,19 @@ def test_scanner_orchestrator_single_scanner(vulnerable_python_code):
 
 
 def test_finding_schema_validation(vulnerable_python_code):
-    """Test that findings match the expected schema."""
+    """Verify that real findings match the expected schema."""
     scanner = BanditScanner()
     findings = scanner.scan_code(vulnerable_python_code)
 
-    if findings:
-        finding = findings[0]
-        assert hasattr(finding, "file")
-        assert hasattr(finding, "line")
-        assert hasattr(finding, "rule_id")
-        assert hasattr(finding, "severity")
-        assert hasattr(finding, "description")
-        assert hasattr(finding, "scanner")
+    assert findings
 
+    for finding in findings:
+        assert finding.file
+        assert finding.line > 0
+        assert finding.rule_id
+        assert isinstance(finding.severity, SeverityLevel)
+        assert finding.description
+        assert finding.scanner == "bandit"
 
 def test_severity_mapping():
     """Test severity level mapping."""
@@ -145,9 +166,9 @@ def test_findings_by_severity_count(vulnerable_python_code):
 
 # ===== Vulnerable Snippets Testing (20+ test cases) =====
 
-
+@pytest.mark.semgrep
 @pytest.mark.parametrize("snippet_name", VULNERABLE_SNIPPETS.keys())
-def test_scanner_detects_all_vulnerabilities(snippet_name):
+def test_scanners_process_vulnerable_snippets(snippet_name):
     """Test that scanner detects each of the 22 vulnerable code patterns."""
     snippet_code = VULNERABLE_SNIPPETS[snippet_name]
     orchestrator = ScannerOrchestrator()
@@ -161,27 +182,39 @@ def test_scanner_detects_all_vulnerabilities(snippet_name):
     # Each snippet should trigger at least one finding
     # Note: Some snippets may not be detected by all scanners
     assert response.status == "success", f"Scan failed for {snippet_name}"
-    assert isinstance(response.findings, list), f"Invalid findings for {snippet_name}"
+
+    assert set(response.scanners_used) == {"bandit", "semgrep"}
+    assert response.scanner_errors == {}
+    assert response.scanners_skipped == {}
+
+    assert response.total_findings == len(response.findings)
+
+    assert sum(response.findings_by_severity.values()) == (
+        response.total_findings
+    )
 
 
 @pytest.mark.parametrize("category", VULNERABILITY_CATEGORIES.keys())
 def test_vulnerability_category_coverage(category):
-    """Test scanner coverage across vulnerability categories."""
+    """Verify successful scanning across vulnerability categories."""
     snippets = VULNERABILITY_CATEGORIES[category]
     orchestrator = ScannerOrchestrator()
 
-    total_findings = 0
+    assert snippets
+
     for snippet_name in snippets:
         snippet_code = VULNERABLE_SNIPPETS[snippet_name]
+
         response = orchestrator.scan_code(
             code=snippet_code,
             scanners=["bandit"],
             language="python",
         )
-        total_findings += response.total_findings
 
-    # At least some snippets in each category should be detected
-    assert total_findings >= 0, f"No findings in {category} category"
+        assert response.status == "success"
+        assert response.scanners_used == ["bandit"]
+        assert response.scanner_errors == {}
+        assert response.total_findings == len(response.findings)
 
 
 def test_vulnerable_snippets_count():

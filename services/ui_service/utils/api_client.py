@@ -86,7 +86,12 @@ class SourcelyAPIClient:
         if scanners is None:
             scanners = ["bandit", "semgrep"]
 
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        scan_timeout = httpx.Timeout(
+            600.0 if include_explanations else 150.0,
+            connect=5.0,
+        )
+
+        async with httpx.AsyncClient(timeout=scan_timeout) as client:
             response = await client.post(
                 f"{self.scanner_url}/scan",
                 json={
@@ -112,7 +117,13 @@ class SourcelyAPIClient:
         Returns:
             Explanation with remediation advice
         """
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+
+        explanation_timeout = httpx.Timeout(
+            150.0,
+            connect=5.0,
+        )
+        
+        async with httpx.AsyncClient(timeout=explanation_timeout) as client:
             response = await client.post(
                 f"{self.scanner_url}/explain",
                 json={

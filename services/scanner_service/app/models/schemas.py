@@ -27,6 +27,25 @@ class ScanFinding(BaseModel):
     cwe_id: str | None = Field(None, description="CWE identifier if available")
     confidence: str | None = Field(None, description="Confidence level of the finding")
     fix_suggestion: str | None = Field(None, description="Suggested fix (if available)")
+    explanation: str | None = Field(
+        default=None,
+        description="Explanation of the security issue",
+    )
+
+    severity_rationale: str | None = Field(
+        default=None,
+        description="Reason for the assigned severity",
+    )
+
+    references: list[str] = Field(
+        default_factory=list,
+        description="Relevant security references",
+    )
+
+    explanation_source: Literal["llm", "fallback"] | None = Field(
+        default=None,
+        description="Source of the explanation",
+    )
 
 
 class ScanRequest(BaseModel):
@@ -34,7 +53,8 @@ class ScanRequest(BaseModel):
 
     code: str | None = Field(None, description="Code content to scan (for inline scanning)")
     file_path: str | None = Field(
-        None, description="Path to file or directory to scan (for file-based scanning)"
+        default=None, 
+        description="Server-side file scanning is not supported"
     )
     language: str | None = Field(
         None, description="Programming language (python, javascript, etc.)"
@@ -88,4 +108,8 @@ class ExplanationResponse(BaseModel):
     severity_rationale: str = Field(..., description="Why this severity level was assigned")
     references: list[str] = Field(
         default_factory=list, description="Relevant security references (CWE, OWASP, etc.)"
+    )
+    explanation_source: Literal["llm", "fallback"] = Field(
+        default="llm",
+        description="Source of the explanation",
     )

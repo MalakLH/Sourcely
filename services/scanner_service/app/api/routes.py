@@ -1,7 +1,7 @@
 import logging
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 
 from app.models.schemas import (
     ExplanationRequest,
@@ -35,42 +35,31 @@ async def scan_code(request: ScanRequest) -> ScanResponse:
         ScanResponse with findings and statistics
     """
     # Validate request
-    if not request.code and not request.file_path:
+    if request.file_path is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Either 'code' or 'file_path' must be provided",
+            detail=(
+                "Server-side file scanning is not allowed. "
+                "Submit source code using the 'code' field."
+            ),
         )
 
-    if request.code and request.file_path:
+    if not request.code or not request.code.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Provide either 'code' or 'file_path', not both",
+            detail="Non-empty source code must be provided",
         )
 
     try:
         orchestrator = ScannerOrchestrator()
 
         # Scan code or file
-        if request.code:
-            response = orchestrator.scan_code(
-                code=request.code,
-                scanners=request.scanners,
-                language=request.language,
-            )
-        else:
-            # Validate file path exists
-            file_path = Path(request.file_path)
-            if not file_path.exists():
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"File not found: {request.file_path}",
-                )
-
-            response = orchestrator.scan_file(
-                file_path=request.file_path,
-                scanners=request.scanners,
-                language=request.language,
-            )
+        response = await run_in_threadpool(
+            orchestrator.scan_code,
+            code=request.code,
+            scanners=request.scanners,
+            language=request.language,
+        )
 
         logger.info(
             f"Scan completed: {response.total_findings} findings "
@@ -81,13 +70,33 @@ async def scan_code(request: ScanRequest) -> ScanResponse:
         if request.include_explanations and response.findings:
             try:
                 explainer = LLMExplainer()
+
                 explanations = await explainer.explain_findings_batch(
                     response.findings,
                     code_context=request.code,
                 )
-                logger.info(f"Generated {len(explanations)} explanations")
+
+                for finding, explanation in zip(
+                    response.findings,
+                    explanations,
+                    strict=True,
+                ):
+                    finding.explanation = explanation.explanation
+                    finding.fix_suggestion = explanation.remediation
+                    finding.severity_rationale = explanation.severity_rationale
+                    finding.references = explanation.references
+                    finding.explanation_source = explanation.explanation_source
+
+                logger.info(
+                    "Attached %d explanations to scan findings",
+                    len(explanations),
+                )
+
             except Exception as e:
-                logger.warning(f"Failed to generate explanations: {e}")
+                logger.warning(
+                    "Failed to attach explanations: %s",
+                e,
+                )
 
         return response
 
@@ -174,7 +183,8 @@ async def explain_finding(request: ExplanationRequest) -> ExplanationResponse:
     """
     try:
         explainer = LLMExplainer()
-        explanation = explainer.explain_finding(
+        explanation = await run_in_threadpool(
+            explainer.explain_finding,
             finding=request.finding,
             code_context=request.code_context,
         )
