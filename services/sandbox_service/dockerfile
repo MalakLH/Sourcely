@@ -1,16 +1,26 @@
-
 FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Copy package metadata
-COPY services/sandbox_service/pyproject.toml .
+# Copy project metadata and application source
+COPY pyproject.toml .
+COPY app ./app
 
-# Copy application source before installing the package
-COPY services/sandbox_service/app ./app
+# Install application dependencies
+RUN pip install --no-cache-dir . \
+    && pip check
 
-# Install the application and its dependencies
-RUN pip install --no-cache-dir .
+# Create a non-root user and prepare ledger storage
+RUN groupadd --gid 10001 sourcely \
+    && useradd --uid 10001 --gid 10001 \
+        --create-home sourcely \
+    && mkdir -p /data \
+    && chown -R sourcely:sourcely /data
+
+USER 10001:10001
 
 EXPOSE 8001
 

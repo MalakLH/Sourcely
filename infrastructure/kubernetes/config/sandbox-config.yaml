@@ -16,3 +16,5 @@ data:
   SANDBOX_OUTPUT_LIMIT: "16384"
 
   SANDBOX_LEDGER_PATH: "/data/execution_ledger.db"
+
+  SANDBOX_BACKEND: "kubernetes"
