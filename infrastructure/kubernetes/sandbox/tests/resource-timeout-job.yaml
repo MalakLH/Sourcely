@@ -1,0 +1,102 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sandbox-resource-timeout-test
+  namespace: sandbox
+  labels:
+    app: sourcely-sandbox-timeout
+
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 40
+  ttlSecondsAfterFinished: 300
+
+  template:
+    metadata:
+      labels:
+        app: sourcely-sandbox-timeout
+
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 1
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: python-executor
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - python
+            - "-I"
+            - "-B"
+            - "-u"
+            - "-c"
+
+          args:
+            - |
+              import time
+              from pathlib import Path
+
+              cgroup = Path("/sys/fs/cgroup")
+
+              quota, period = (
+                  cgroup / "cpu.max"
+              ).read_text().split()
+
+              memory = (
+                  cgroup / "memory.max"
+              ).read_text().strip()
+
+              print(f"CPU configuration: {quota} {period}")
+              print(f"Memory configuration: {memory}")
+
+              assert quota != "max"
+              assert int(quota) / int(period) == 0.5
+              print("CPU_LIMIT: PASS")
+
+              assert memory == str(128 * 1024 * 1024)
+              print("MEMORY_LIMIT: PASS")
+
+              print("TIMEOUT_TEST_STARTED")
+              time.sleep(120)
+              print("TIMEOUT_TEST_FAILED")
+
+          workingDir: /tmp
+
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: "16Mi"

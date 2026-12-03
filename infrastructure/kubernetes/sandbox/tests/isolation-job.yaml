@@ -1,0 +1,142 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sandbox-isolation-test
+  namespace: sandbox
+  labels:
+    app: sourcely-sandbox-isolation
+
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 300
+
+  template:
+    metadata:
+      labels:
+        app: sourcely-sandbox-isolation
+
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 1
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: python-executor
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - python
+            - "-I"
+            - "-B"
+            - "-u"
+            - "-c"
+
+          args:
+            - |
+              import os
+              import socket
+              import tempfile
+              import sys
+
+              results = []
+
+              def check(name, condition):
+                  results.append(condition)
+                  print(f"{name}: {'PASS' if condition else 'FAIL'}")
+
+              # 1. User and group restrictions
+              check("NON_ROOT", os.getuid() == 65534
+                    and os.getgid() == 65534)
+
+              # 2. Linux process security
+              with open("/proc/self/status") as file:
+                  status = dict(
+                      line.split(":", 1)
+                      for line in file
+                      if ":" in line
+                  )
+
+              check("CAPABILITIES_DROPPED",
+                    int(status["CapEff"].strip(), 16) == 0)
+
+              check("NO_NEW_PRIVILEGES",
+                    status["NoNewPrivs"].strip() == "1")
+
+              check("SECCOMP_ACTIVE",
+                    status["Seccomp"].strip() == "2")
+
+              # 3. Filesystem restrictions
+              check("READ_ONLY_ROOT",
+                    bool(os.statvfs("/").f_flag & os.ST_RDONLY))
+
+              try:
+                  with tempfile.TemporaryFile(dir="/tmp") as file:
+                      file.write(b"sandbox-test")
+                      file.seek(0)
+                      check("TMP_WRITABLE",
+                            file.read() == b"sandbox-test")
+              except OSError:
+                  check("TMP_WRITABLE", False)
+
+              # 4. Kubernetes credentials
+              check("NO_SERVICE_ACCOUNT_TOKEN",
+                    not os.path.exists(
+                        "/var/run/secrets/kubernetes.io/serviceaccount/token"
+                    ))
+
+              # 5. Network isolation
+              try:
+                  with socket.create_connection(
+                      ("__REGISTRY_IP__", 5000), timeout=5
+                  ):
+                      check("NETWORK_ISOLATED", False)
+              except (TimeoutError, ConnectionRefusedError) as exc:
+                print(f"Registry connection blocked: {exc}")
+                check("NETWORK_ISOLATED", True)
+              except OSError as exc:
+                  print(f"Network test inconclusive: {exc}")
+                  check("NETWORK_ISOLATED", False)
+
+              print(f"Passed: {sum(results)}/{len(results)}")
+              sys.exit(0 if all(results) else 1)
+
+          workingDir: /tmp
+
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: "16Mi"
