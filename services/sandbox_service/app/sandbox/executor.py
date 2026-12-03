@@ -15,8 +15,12 @@ class SandboxExecutor:
         self,
         ledger: ExecutionLedger | None = None,
     ):
-        self.container_manager = DockerContainerManager()
+        if settings.backend == "kubernetes":
+            from app.sandbox.kubernetes_job import KubernetesJobManager
 
+            self.container_manager = KubernetesJobManager()
+        else:
+            self.container_manager = DockerContainerManager()
         database_path = os.getenv(
             "SANDBOX_LEDGER_PATH",
             "/data/execution_ledger.db",

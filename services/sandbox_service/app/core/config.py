@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,6 +10,7 @@ class SandboxSettings(BaseSettings):
     )
 
     app_name: str = "Sourcely Sandbox Service"
+    backend: Literal["docker", "kubernetes"] = "docker"
 
     docker_image: str = "python:3.12-slim"
 

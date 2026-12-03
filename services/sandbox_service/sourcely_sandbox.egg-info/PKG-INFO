@@ -8,6 +8,7 @@ Requires-Dist: uvicorn[standard]
 Requires-Dist: pydantic
 Requires-Dist: pydantic-settings
 Requires-Dist: docker
+Requires-Dist: kubernetes
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: pytest-asyncio; extra == "dev"

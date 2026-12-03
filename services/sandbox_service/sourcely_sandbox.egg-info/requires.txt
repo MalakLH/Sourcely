@@ -3,6 +3,7 @@ uvicorn[standard]
 pydantic
 pydantic-settings
 docker
+kubernetes
 
 [dev]
 pytest
