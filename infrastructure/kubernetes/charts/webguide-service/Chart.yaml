@@ -1,0 +1,6 @@
+apiVersion: v2
+name: webguide-service
+description: Sourcely web search and information retrieval service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
