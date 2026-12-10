@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: searxng
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: searxng
+
+spec:
+  replicas: {{ .Values.replicaCount }}
+
+  selector:
+    matchLabels:
+      app: searxng
+
+  template:
+    metadata:
+      labels:
+        app: searxng
+
+    spec:
+      automountServiceAccountToken: false
+
+      initContainers:
+        - name: prepare-config
+
+          image: "{{ .Values.initImage.repository }}:{{ .Values.initImage.tag }}"
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - sh
+            - -c
+            - cp /config/settings.yml /etc/searxng/settings.yml
+
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "32Mi"
+
+          volumeMounts:
+            - name: config-source
+              mountPath: /config
+              readOnly: true
+
+            - name: config-runtime
+              mountPath: /etc/searxng
+
+      containers:
+        - name: searxng
+
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+
+          env:
+            - name: SEARXNG_BASE_URL
+              value: "http://searxng:8080/"
+
+            - name: SEARXNG_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name }}
+                  key: SEARXNG_SECRET
+
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+
+          volumeMounts:
+            - name: config-runtime
+              mountPath: /etc/searxng
+
+            - name: cache
+              mountPath: /var/cache/searxng
+
+      volumes:
+        - name: config-source
+          configMap:
+            name: {{ .Values.configMap.name }}
+
+        - name: config-runtime
+          emptyDir: {}
+
+        - name: cache
+          emptyDir: {}

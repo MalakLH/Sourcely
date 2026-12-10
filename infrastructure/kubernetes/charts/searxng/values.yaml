@@ -1,0 +1,28 @@
+replicaCount: 1
+
+image:
+  repository: docker.io/searxng/searxng
+  tag: latest
+  pullPolicy: IfNotPresent
+
+initImage:
+  repository: docker.io/library/busybox
+  tag: "1.37"
+
+service:
+  type: ClusterIP
+  port: 8080
+
+configMap:
+  name: searxng-config
+
+secret:
+  name: searxng-secret
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
