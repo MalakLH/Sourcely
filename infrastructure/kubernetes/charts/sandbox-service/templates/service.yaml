@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: sandbox-service
+
+spec:
+  type: {{ .Values.service.type }}
+
+  selector:
+    app: sandbox-service
+
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
