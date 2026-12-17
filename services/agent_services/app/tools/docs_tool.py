@@ -111,7 +111,9 @@ Answer:"""
             base_url=settings.ollama_base_url,
             model=settings.ollama_model,
             temperature=settings.ollama_temperature,
-            timeout=120.0,  # 120 second timeout
+            client_kwargs={
+                "timeout": httpx.Timeout(120.0, connect=5.0),
+            },
         )
 
         # Generate answer
@@ -127,9 +129,14 @@ Answer:"""
 
         return answer_with_metadata, sources
 
-    except (LangChainException, OSError, TimeoutError, ValueError) as e:
+    except (
+    LangChainException,
+    httpx.RequestError,
+    OSError,
+    TimeoutError,
+    ValueError,
+) as e:
         logger.error(f"Error generating LLM answer: {e}")
-        # Fallback to simple concatenation
         return format_cited_answer_fallback(retrieval_response)
 
 

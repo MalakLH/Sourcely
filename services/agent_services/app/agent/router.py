@@ -1,4 +1,5 @@
 import logging
+import httpx
 
 from langchain_core.exceptions import LangChainException
 from langchain_ollama import ChatOllama
@@ -47,7 +48,9 @@ def route_request_with_llm(query: str, has_code: bool = False) -> tuple[ToolName
             base_url=settings.ollama_base_url,
             model=settings.ollama_model,
             temperature=0.0,
-            timeout=10.0,
+            client_kwargs={
+                "timeout": httpx.Timeout(60.0, connect=5.0),
+            },
         )
 
         # Structured LLM call with guided generation
@@ -97,9 +100,14 @@ Classify the intent and provide your confidence (0.0-1.0).
 
         return selected_tool, confidence
 
-    except (LangChainException, ValidationError, OSError, TimeoutError) as e:
+    except (
+    LangChainException,
+    ValidationError,
+    httpx.RequestError,
+    OSError,
+    TimeoutError,
+) as e:
         logger.warning(f"LLM routing failed, using keyword fallback: {e}")
-        # Fallback to deterministic keyword matching
         return route_request_keyword_fallback(query, has_code)
 
 
