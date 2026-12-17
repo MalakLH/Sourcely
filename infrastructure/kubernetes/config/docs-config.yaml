@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata:
   name: docs-config
   namespace: sourcely
+
 data:
   APP_NAME: "Sourcely Docs Expert"
   APP_ENV: "development"
@@ -22,9 +23,7 @@ data:
 
   DEFAULT_TOP_K: "5"
   SIMILARITY_THRESHOLD: "0.3"
-  
-  DOCS_RAW_PATH: "/app/data/raw"
-  LANCEDB_PATH: "/app/data/vectordb"
+
   HF_HOME: "/app/model-cache"
   TOKENIZERS_PARALLELISM: "false"
   OMP_NUM_THREADS: "2"

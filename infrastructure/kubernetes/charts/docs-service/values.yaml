@@ -1,0 +1,34 @@
+replicaCount: 1
+
+image:
+  repository: localhost:32000/sourcely-docs
+  tag: dev
+  pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 8002
+
+configMap:
+  name: docs-config
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "640Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+
+persistence:
+  data:
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    mountPath: /app/data
+
+  modelCache:
+    storageClass: local-path
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    mountPath: /app/model-cache
