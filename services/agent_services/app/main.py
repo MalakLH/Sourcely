@@ -1,10 +1,15 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+import logging
 
 from app.agent.graph import agent_graph
 from app.api.routes import router as api_router
 from app.core.config import settings
 from app.schemas.request import ChatRequest
 from app.schemas.response import ChatResponse
+
+logging.basicConfig(
+    level=settings.log_level.upper()
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -34,6 +39,22 @@ def health_check():
 
 @app.post("/api/v1/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
+
+    if request.code is not None and not request.execute_code:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Code execution requires explicit authorization. "
+                "Use the Scanner service for security analysis."
+            ),
+        )
+
+    if request.execute_code and not (request.code or "").strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Python code is required for execution.",
+        )
+
     initial_state = {
         "query": request.message,
         "code": request.code,

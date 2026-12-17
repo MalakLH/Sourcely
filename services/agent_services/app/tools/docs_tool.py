@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import json
 
 import httpx
 from langchain_core.exceptions import LangChainException
@@ -82,28 +83,22 @@ def generate_grounded_answer(query: str, retrieval_response: dict) -> tuple[str,
     context = "\n---\n".join(context_parts)
 
     # Create prompt for LLM
-    prompt = f"""You are a helpful documentation assistant. 
-    Answer the user's question based STRICTLY on the provided documentation context. 
-    Do not add information beyond what's in the context.
+    prompt = f"""You are a documentation assistant.
 
-If the context doesn't contain enough information to answer the question, 
-say so clearly.
+Answer the question using only the documentation below.
+Include numbered citations such as [1] and [2].
+If the documentation is insufficient, say so.
 
-Include numbered citations [1], [2], etc. in your answer to reference 
-specific documentation sections.
+Return only a JSON object with one field named "answer".
+The answer must contain the final user-facing explanation.
+Do not include analysis, planning or reasoning.
 
-User Question: {query}
+Question:
+{query}
 
-Documentation Context:
+Documentation:
 {context}
-
-Instructions:
-- Provide a clear, concise answer
-- Use numbered citations [1], [2], etc. when referencing the documentation
-- Stay grounded in the provided context only
-- If information is missing or unclear, acknowledge it
-
-Answer:"""
+"""
 
     try:
         # Initialize Ollama LLM with extended timeout
@@ -111,6 +106,9 @@ Answer:"""
             base_url=settings.ollama_base_url,
             model=settings.ollama_model,
             temperature=settings.ollama_temperature,
+            reasoning=False,
+            format="json",
+            num_predict=512,
             client_kwargs={
                 "timeout": httpx.Timeout(120.0, connect=5.0),
             },
@@ -118,7 +116,24 @@ Answer:"""
 
         # Generate answer
         response = llm.invoke(prompt)
-        generated_answer = response.content.strip()
+
+        if response.response_metadata.get("done_reason") == "length":
+            raise ValueError("LLM answer was truncated.")
+
+        parsed = json.loads(response.content)
+
+        if not isinstance(parsed, dict):
+            raise ValueError("Expected a JSON object.")
+
+        generated_answer = parsed.get("answer")
+
+        if not isinstance(generated_answer, str):
+            raise ValueError("Missing or invalid answer field.")
+
+        generated_answer = generated_answer.strip()
+
+        if not generated_answer:
+            raise ValueError("LLM returned an empty answer.")
 
         # Append confidence and sources
         answer_with_metadata = (

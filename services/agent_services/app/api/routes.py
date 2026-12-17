@@ -17,6 +17,15 @@ class QueryRequest(BaseModel):
     session_id: str | None = Field(None, description="Session identifier for context tracking")
     code: str | None = Field(None, description="Optional code snippet to execute or scan")
     timeout: int | None = Field(5, ge=1, le=10, description="Sandbox execution timeout in seconds")
+    code: str | None = Field(
+        None,
+        description="Optional Python code for sandbox execution",
+    )
+
+    execute_code: bool = Field(
+        default=False,
+        description="Explicitly authorize sandbox execution",
+    )
 
 
 class QueryResponse(BaseModel):
@@ -49,6 +58,22 @@ async def query_agent(request: QueryRequest) -> QueryResponse:
     Returns:
         QueryResponse with answer, tool used, citations, and execution metadata
     """
+
+    if request.code is not None and not request.execute_code:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Code execution requires explicit authorization. "
+                "Use the Scanner service for security analysis."
+            ),
+        )
+
+    if request.execute_code and not (request.code or "").strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Python code is required for execution.",
+        )
+    
     start_time = time.time()
 
     try:

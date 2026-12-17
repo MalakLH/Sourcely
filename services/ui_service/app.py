@@ -812,7 +812,18 @@ def render_agent_workspace():
         client = SourcelyAPIClient()
         import asyncio
 
-        result = asyncio.run(client.query_agent(query, code))
+        if code:
+            result = {
+                "answer": (
+                "Use Sandbox Studio to execute code "
+                "or perform a security scan."
+            ),
+            "tool_used": None,
+            "sources": [],
+            "metadata": {},
+        }
+        else:
+            result = asyncio.run(client.query_agent(query))
 
         assistant_msg = {
             "role": "assistant",
@@ -826,7 +837,7 @@ def render_agent_workspace():
         st.rerun()
 
     # Chat input
-    if prompt := st.chat_input("Ask about docs, search the web, or run code..."):
+    if prompt := st.chat_input("Ask about documentation or search the web..."):
         st.session_state.messages.append({"role": "user", "content": prompt})
         st.session_state.pending_prompt = prompt
         st.rerun()
@@ -1020,7 +1031,11 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
 
             with st.spinner("Executing in isolated container..."):
                 result = asyncio.run(
-                    client.query_agent(f"run this {language} code", code)
+                    client.execute_sandbox(
+                        code=code,
+                        language=language,
+                        timeout=5,
+                    )
                 )
                 st.session_state.execution_result = result
                 st.rerun()

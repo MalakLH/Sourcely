@@ -15,7 +15,7 @@ class IntentClassification(BaseModel):
     """Structured intent classification from LLM."""
 
     tool: str = Field(
-        description="The tool to use: 'docs_search', 'web_guide', 'sandbox_run', or 'code_scan'"
+        description="The tool to use: 'docs_search', 'web_guide', 'sandbox_run'"
     )
     confidence: float = Field(description="Confidence score between 0.0 and 1.0", ge=0.0, le=1.0)
     reasoning: str | None = Field(
@@ -48,35 +48,34 @@ def route_request_with_llm(query: str, has_code: bool = False) -> tuple[ToolName
             base_url=settings.ollama_base_url,
             model=settings.ollama_model,
             temperature=0.0,
+            reasoning=False,
+            num_predict=128,
             client_kwargs={
                 "timeout": httpx.Timeout(60.0, connect=5.0),
             },
         )
 
         # Structured LLM call with guided generation
-        llm_with_structure = llm.with_structured_output(IntentClassification)
+        llm_with_structure = llm.with_structured_output(
+            IntentClassification,
+            method="json_mode",
+        )
 
         # Create classification prompt
-        prompt = f"""You are an intelligent routing agent. Analyze the user's query and classify
-          their intent into one of these tools:
+        prompt = f"""Classify the following user request.
 
-1. **docs_search**: For questions about documentation, APIs, concepts, 
-"how does X work", configuration, tutorials already in our knowledge base 
-(Kubernetes, Python, Docker, FastAPI, LangChain).
+Available tools:
+- docs_search: Technical explanations, documentation, APIs and concepts.
+- web_guide: Recent information, external resources, GitHub and tutorials.
+- sandbox_run: Execute or test Python code.
+- code_scan: Analyze code for security vulnerabilities.
 
-2. **web_guide**: For queries requiring current information, 
-finding external resources, GitHub repositories, latest tutorials, 
-blog posts, online articles, or anything NOT in our local docs.
+Return only a JSON object containing:
+- tool: one of the available tools
+- confidence: number between 0 and 1
+- reasoning: one short sentence
 
-3. **sandbox_run**: For executing code, testing code snippets, 
-running Python scripts, debugging runtime behavior.
-
-4. **code_scan**: For security analysis, vulnerability scanning, 
-code review, checking for bugs, analyzing code quality.
-
-**User Query:** {query}
-
-Classify the intent and provide your confidence (0.0-1.0).
+User request: {query}
 """
 
         # Invoke LLM with timeout
@@ -87,7 +86,6 @@ Classify the intent and provide your confidence (0.0-1.0).
             "docs_search": ToolName.DOCS,
             "web_guide": ToolName.WEB,
             "sandbox_run": ToolName.SANDBOX,
-            "code_scan": ToolName.SANDBOX,  # Scanner uses sandbox service
         }
 
         selected_tool = tool_mapping.get(result.tool, ToolName.DOCS)
@@ -133,17 +131,13 @@ def route_request_keyword_fallback(query: str, has_code: bool = False) -> tuple[
 
     # Sandbox/Scanner keywords
     sandbox_keywords = [
-        "run this code",
-        "run code",
-        "execute code",
-        "test this code",
-        "scan this code",
-        "vulnerability",
-        "security scan",
-        "check for bugs",
-        "analyze code",
-        "code quality",
-    ]
+    "run this code",
+    "run code",
+    "execute code",
+    "test this code",
+    "execute this python",
+    "run this python",
+]
 
     # Web guide keywords
     web_keywords = [

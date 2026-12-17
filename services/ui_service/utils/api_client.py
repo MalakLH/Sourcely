@@ -54,7 +54,11 @@ class SourcelyAPIClient:
             payload["code"] = code
 
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            agent_timeout = httpx.Timeout(
+                360.0,
+                connect=5.0,
+            )
+            async with httpx.AsyncClient(timeout=agent_timeout) as client:
                 response = await client.post(
                     f"{self.agent_url}/api/query",
                     json=payload,
@@ -205,6 +209,7 @@ class SourcelyAPIClient:
                     "query": f"Execute this {language} code",
                     "code": code,
                     "timeout": timeout,
+                    "execute_code": True,
                 },
             )
             response.raise_for_status()
