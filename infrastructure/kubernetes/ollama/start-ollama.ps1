@@ -2,7 +2,9 @@ param(
     [ValidateRange(1024, 32768)]
     [int]$ContextLength = 2048,
 
-    [string]$KeepAlive = "1m"
+    [string]$KeepAlive = "1m",
+
+    [switch]$Background
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,4 +37,11 @@ Write-Host "Loaded models:     $env:OLLAMA_MAX_LOADED_MODELS"
 Write-Host "Keep alive:        $env:OLLAMA_KEEP_ALIVE"
 Write-Host ""
 
-ollama serve
+if ($Background) {
+    Start-Process `
+        -FilePath "ollama.exe" `
+        -ArgumentList "serve" `
+        -PassThru
+} else {
+    ollama serve
+}
