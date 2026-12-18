@@ -1,6 +1,6 @@
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from kubernetes import client, config
@@ -10,7 +10,6 @@ from urllib3.exceptions import HTTPError
 
 from app.core.config import settings
 from app.sandbox.container import ContainerResult
-
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +207,7 @@ class KubernetesJobManager:
 
                         if state.running and state.running.started_at:
                             elapsed = (
-                                datetime.now(timezone.utc)
+                                datetime.now(UTC)
                                 - state.running.started_at
                             ).total_seconds()
 

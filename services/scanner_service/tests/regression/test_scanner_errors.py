@@ -7,7 +7,6 @@ from app.scanners.exceptions import ScannerExecutionError
 from app.scanners.scanner_orchestrator import ScannerOrchestrator
 from app.scanners.semgrep_scanner import SemgrepScanner
 
-
 VULNERABLE_CODE = """
 def calculate(expr):
     return eval(expr)

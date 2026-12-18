@@ -4,7 +4,6 @@ import re
 from typing import ClassVar
 
 import httpx
-
 from app.schema.search_result import SearchResult
 
 

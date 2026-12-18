@@ -1,5 +1,6 @@
-from fastapi import FastAPI, HTTPException
 import logging
+
+from fastapi import FastAPI, HTTPException
 
 from app.agent.graph import agent_graph
 from app.api.routes import router as api_router

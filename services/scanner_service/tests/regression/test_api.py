@@ -9,7 +9,6 @@ from app.scanners.exceptions import ScannerExecutionError
 from app.scanners.llm_explainer import LLMExplainer
 from app.scanners.semgrep_scanner import SemgrepScanner
 
-
 VULNERABLE_CODE = """
 def calculate(expr):
     return eval(expr)

@@ -1,6 +1,6 @@
 import logging
-import httpx
 
+import httpx
 from langchain_core.exceptions import LangChainException
 from langchain_ollama import ChatOllama
 from pydantic import BaseModel, Field, ValidationError

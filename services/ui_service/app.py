@@ -5,14 +5,13 @@ Deep-navy and cobalt brand palette with conversation bubbles
 
 import base64
 import io
-import os
 from pathlib import Path
 
 import httpx
 from PIL import Image, ImageDraw
 from streamlit_ace import st_ace
 
-from utils.api_client import SourcelyAPIClient 
+from utils.api_client import SourcelyAPIClient
 
 # ============================================================================
 # ASSET HELPERS (MUST BE BEFORE st.set_page_config)

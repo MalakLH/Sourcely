@@ -5,7 +5,6 @@ import pytest
 from app.scanners.bandit_scanner import BanditScanner
 from app.scanners.llm_explainer import LLMExplainer
 
-
 VULNERABLE_CODE = """
 def calculate(expr):
     return eval(expr)
