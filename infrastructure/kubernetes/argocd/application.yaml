@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: sourcely
+  namespace: argocd
+
+spec:
+  project: sourcely
+
+  source:
+    repoURL: https://github.com/MalakLH/Sourcely.git
+    targetRevision: main
+    path: infrastructure/kubernetes/charts/sourcely
+
+    helm:
+      releaseName: sourcely
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sourcely
+
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true

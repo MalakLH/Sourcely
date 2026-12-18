@@ -5,6 +5,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     app: ui-service
+    app.kubernetes.io/part-of: sourcely
 
 spec:
   type: {{ .Values.service.type }}
