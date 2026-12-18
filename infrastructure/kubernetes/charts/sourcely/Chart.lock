@@ -1,0 +1,24 @@
+dependencies:
+- name: agent-service
+  repository: file://../agent-service
+  version: 0.1.0
+- name: sandbox-service
+  repository: file://../sandbox-service
+  version: 0.1.0
+- name: docs-service
+  repository: file://../docs-service
+  version: 0.1.0
+- name: webguide-service
+  repository: file://../webguide-service
+  version: 0.1.0
+- name: scanner-service
+  repository: file://../scanner-service
+  version: 0.1.0
+- name: ui-service
+  repository: file://../ui-service
+  version: 0.1.0
+- name: searxng
+  repository: file://../searxng
+  version: 0.1.0
+digest: sha256:858c2576d6cc01dc44c6a88b7184429e117d25337bb2d4c33ba5af362dd10454
+generated: "2026-12-18T14:56:52.818192272+01:00"

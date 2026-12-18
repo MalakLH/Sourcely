@@ -1,0 +1,35 @@
+apiVersion: v2
+name: sourcely
+description: Umbrella Helm chart for the Sourcely AI developer assistant
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+
+dependencies:
+  - name: agent-service
+    version: "0.1.0"
+    repository: "file://../agent-service"
+
+  - name: sandbox-service
+    version: "0.1.0"
+    repository: "file://../sandbox-service"
+
+  - name: docs-service
+    version: "0.1.0"
+    repository: "file://../docs-service"
+
+  - name: webguide-service
+    version: "0.1.0"
+    repository: "file://../webguide-service"
+
+  - name: scanner-service
+    version: "0.1.0"
+    repository: "file://../scanner-service"
+
+  - name: ui-service
+    version: "0.1.0"
+    repository: "file://../ui-service"
+
+  - name: searxng
+    version: "0.1.0"
+    repository: "file://../searxng"

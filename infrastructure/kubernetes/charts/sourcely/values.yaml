@@ -1,0 +1,30 @@
+agent-service:
+  replicaCount: 1
+
+sandbox-service:
+  replicaCount: 1
+
+docs-service:
+  replicaCount: 1
+
+webguide-service:
+  replicaCount: 1
+
+scanner-service:
+  replicaCount: 1
+
+searxng:
+  replicaCount: 1
+
+ui-service:
+  replicaCount: 1
+
+  image:
+    repository: localhost:32000/sourcely-ui
+    tag: dev-sandbox-auth
+    pullPolicy: Always
+
+  ingress:
+    enabled: true
+    className: traefik
+    host: sourcely.localhost
