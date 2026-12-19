@@ -14,9 +14,7 @@ logger = logging.getLogger(__name__)
 class IntentClassification(BaseModel):
     """Structured intent classification from LLM."""
 
-    tool: str = Field(
-        description="The tool to use: 'docs_search', 'web_guide', 'sandbox_run'"
-    )
+    tool: str = Field(description="The tool to use: 'docs_search', 'web_guide', 'sandbox_run'")
     confidence: float = Field(description="Confidence score between 0.0 and 1.0", ge=0.0, le=1.0)
     reasoning: str | None = Field(
         None, description="Brief explanation of why this tool was selected"
@@ -99,12 +97,12 @@ User request: {query}
         return selected_tool, confidence
 
     except (
-    LangChainException,
-    ValidationError,
-    httpx.RequestError,
-    OSError,
-    TimeoutError,
-) as e:
+        LangChainException,
+        ValidationError,
+        httpx.RequestError,
+        OSError,
+        TimeoutError,
+    ) as e:
         logger.warning(f"LLM routing failed, using keyword fallback: {e}")
         return route_request_keyword_fallback(query, has_code)
 
@@ -131,13 +129,13 @@ def route_request_keyword_fallback(query: str, has_code: bool = False) -> tuple[
 
     # Sandbox/Scanner keywords
     sandbox_keywords = [
-    "run this code",
-    "run code",
-    "execute code",
-    "test this code",
-    "execute this python",
-    "run this python",
-]
+        "run this code",
+        "run code",
+        "execute code",
+        "test this code",
+        "execute this python",
+        "run this python",
+    ]
 
     # Web guide keywords
     web_keywords = [

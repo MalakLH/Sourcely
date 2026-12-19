@@ -139,7 +139,7 @@ class SemgrepScanner:
             data = json.loads(output)
         except json.JSONDecodeError as e:
             raise ScannerExecutionError(
-            self.scanner_name,
+                self.scanner_name,
                 "Semgrep returned invalid JSON",
             ) from e
 

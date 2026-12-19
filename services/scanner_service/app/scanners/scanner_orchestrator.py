@@ -61,9 +61,7 @@ class ScannerOrchestrator:
         scanner_errors: dict[str, str] = {}
         scanners_skipped: dict[str, str] = {}
 
-        requested_scanners = list(
-            dict.fromkeys(name.lower().strip() for name in scanners)
-        )
+        requested_scanners = list(dict.fromkeys(name.lower().strip() for name in scanners))
 
         for scanner_name in requested_scanners:
             scanner = self.available_scanners.get(scanner_name)
@@ -72,14 +70,8 @@ class ScannerOrchestrator:
                 scanner_errors[scanner_name] = "Unknown scanner"
                 continue
 
-            if (
-                scanner_name == "bandit"
-                and language
-                and language.lower() != "python"
-            ):
-                scanners_skipped[scanner_name] = (
-                    "Bandit only supports Python"
-                )
+            if scanner_name == "bandit" and language and language.lower() != "python":
+                scanners_skipped[scanner_name] = "Bandit only supports Python"
                 continue
 
             try:
@@ -112,9 +104,7 @@ class ScannerOrchestrator:
                 )
 
             except (OSError, ValueError) as e:
-                scanner_errors[scanner_name] = (
-                    "Unexpected scanner processing error"
-                )
+                scanner_errors[scanner_name] = "Unexpected scanner processing error"
 
                 logger.exception(
                     "Unexpected error running %s: %s",
@@ -133,9 +123,7 @@ class ScannerOrchestrator:
             status=status,
             findings=all_findings,
             total_findings=len(all_findings),
-            findings_by_severity=self._count_by_severity(
-                all_findings
-            ),
+            findings_by_severity=self._count_by_severity(all_findings),
             scan_duration_seconds=round(
                 time.monotonic() - start_time,
                 2,

@@ -69,7 +69,11 @@ def build_job_manifest(
                             "image": "python:3.12-slim",
                             "imagePullPolicy": "IfNotPresent",
                             "command": [
-                                "python", "-I", "-B", "-u", "-c",
+                                "python",
+                                "-I",
+                                "-B",
+                                "-u",
+                                "-c",
                             ],
                             "args": [code.replace("$", "$$")],
                             "workingDir": "/tmp",
@@ -112,6 +116,7 @@ def build_job_manifest(
             },
         },
     }
+
 
 class KubernetesJobManager:
     """Execute Python code using restricted Kubernetes Jobs."""
@@ -173,9 +178,7 @@ class KubernetesJobManager:
                 if pods.items:
                     pod = pods.items[0]
 
-                    for container_status in (
-                        pod.status.container_statuses or []
-                    ):
+                    for container_status in pod.status.container_statuses or []:
                         if container_status.name != "python-executor":
                             continue
 
@@ -185,19 +188,11 @@ class KubernetesJobManager:
                             terminated = state.terminated
                             exit_code = terminated.exit_code
 
-                            status = (
-                                "success"
-                                if exit_code == 0
-                                else "failed"
-                            )
+                            status = "success" if exit_code == 0 else "failed"
 
-                            if (
-                                terminated.started_at
-                                and terminated.finished_at
-                            ):
+                            if terminated.started_at and terminated.finished_at:
                                 elapsed = (
-                                    terminated.finished_at
-                                    - terminated.started_at
+                                    terminated.finished_at - terminated.started_at
                                 ).total_seconds()
 
                                 if elapsed > timeout:
@@ -206,10 +201,7 @@ class KubernetesJobManager:
                             break
 
                         if state.running and state.running.started_at:
-                            elapsed = (
-                                datetime.now(UTC)
-                                - state.running.started_at
-                            ).total_seconds()
+                            elapsed = (datetime.now(UTC) - state.running.started_at).total_seconds()
 
                             if elapsed >= timeout:
                                 status = "timeout"
@@ -220,8 +212,7 @@ class KubernetesJobManager:
                     (
                         condition
                         for condition in job.status.conditions or []
-                        if condition.type == "Failed"
-                        and condition.status == "True"
+                        if condition.type == "Failed" and condition.status == "True"
                     ),
                     None,
                 )
@@ -259,9 +250,7 @@ class KubernetesJobManager:
                         name,
                     )
 
-                    stderr = (
-                        stderr or "Execution logs unavailable."
-                    )
+                    stderr = stderr or "Execution logs unavailable."
 
                     if status == "success":
                         status = "failed"
@@ -303,8 +292,8 @@ class KubernetesJobManager:
 
         return ContainerResult(
             status=status,
-            stdout=stdout[:settings.output_limit],
-            stderr=stderr[:settings.output_limit],
+            stdout=stdout[: settings.output_limit],
+            stderr=stderr[: settings.output_limit],
             exit_code=exit_code,
             duration_ms=(time.monotonic() - start_time) * 1000,
             container_id=pod.metadata.name if pod else None,

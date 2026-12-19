@@ -58,6 +58,7 @@ def test_bandit_scanner_safe_code(safe_python_code):
 
     assert findings == []
 
+
 @pytest.mark.semgrep
 def test_semgrep_scanner_finds_issues(vulnerable_python_code):
     """Test that Semgrep detects real vulnerabilities."""
@@ -73,6 +74,7 @@ def test_semgrep_scanner_finds_issues(vulnerable_python_code):
     assert all(isinstance(f.severity, SeverityLevel) for f in findings)
     assert all(f.line > 0 for f in findings)
 
+
 @pytest.mark.semgrep
 def test_semgrep_scanner_safe_code(safe_python_code):
     """Verify that Semgrep reports no findings for known safe code."""
@@ -84,6 +86,7 @@ def test_semgrep_scanner_safe_code(safe_python_code):
     )
 
     assert findings == []
+
 
 @pytest.mark.semgrep
 def test_scanner_orchestrator_multiple_scanners(vulnerable_python_code):
@@ -102,9 +105,7 @@ def test_scanner_orchestrator_multiple_scanners(vulnerable_python_code):
     assert response.scanners_skipped == {}
     assert response.scan_duration_seconds > 0
 
-    assert sum(response.findings_by_severity.values()) == (
-        response.total_findings
-    )
+    assert sum(response.findings_by_severity.values()) == (response.total_findings)
 
     assert {f.scanner for f in response.findings} == {
         "bandit",
@@ -140,6 +141,7 @@ def test_finding_schema_validation(vulnerable_python_code):
         assert finding.description
         assert finding.scanner == "bandit"
 
+
 def test_severity_mapping():
     """Test severity level mapping."""
     scanner = BanditScanner()
@@ -166,6 +168,7 @@ def test_findings_by_severity_count(vulnerable_python_code):
 
 # ===== Vulnerable Snippets Testing (20+ test cases) =====
 
+
 @pytest.mark.semgrep
 @pytest.mark.parametrize("snippet_name", VULNERABLE_SNIPPETS.keys())
 def test_scanners_process_vulnerable_snippets(snippet_name):
@@ -189,9 +192,7 @@ def test_scanners_process_vulnerable_snippets(snippet_name):
 
     assert response.total_findings == len(response.findings)
 
-    assert sum(response.findings_by_severity.values()) == (
-        response.total_findings
-    )
+    assert sum(response.findings_by_severity.values()) == (response.total_findings)
 
 
 @pytest.mark.parametrize("category", VULNERABILITY_CATEGORIES.keys())

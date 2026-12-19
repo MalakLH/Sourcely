@@ -128,10 +128,7 @@ def test_scan_vulnerable_code(client):
     assert data["scanners_used"] == ["bandit"]
     assert data["scanner_errors"] == {}
 
-    assert any(
-        finding["rule_id"] == "B307"
-        for finding in data["findings"]
-    )
+    assert any(finding["rule_id"] == "B307" for finding in data["findings"])
 
 
 def test_scan_safe_code(client):
@@ -198,9 +195,7 @@ def test_scan_attaches_llm_explanations(client, monkeypatch):
     """Generated explanations must be included in the API response."""
 
     def valid_response(*args, **kwargs):
-        return AIMessage(
-            content=json.dumps(VALID_LLM_RESPONSE)
-        )
+        return AIMessage(content=json.dumps(VALID_LLM_RESPONSE))
 
     monkeypatch.setattr(
         type(LLMExplainer().llm),
@@ -226,17 +221,11 @@ def test_scan_attaches_llm_explanations(client, monkeypatch):
     assert data["total_findings"] > 0
 
     for finding in data["findings"]:
-        assert finding["explanation"] == (
-            VALID_LLM_RESPONSE["explanation"]
-        )
+        assert finding["explanation"] == (VALID_LLM_RESPONSE["explanation"])
 
-        assert finding["fix_suggestion"] == (
-            VALID_LLM_RESPONSE["remediation"]
-        )
+        assert finding["fix_suggestion"] == (VALID_LLM_RESPONSE["remediation"])
 
-        assert finding["severity_rationale"] == (
-            VALID_LLM_RESPONSE["severity_rationale"]
-        )
+        assert finding["severity_rationale"] == (VALID_LLM_RESPONSE["severity_rationale"])
 
         assert finding["references"]
         assert finding["explanation_source"] == "llm"
@@ -325,9 +314,7 @@ def test_explain_endpoint(client, monkeypatch):
     """The standalone explanation endpoint must return structured advice."""
 
     def valid_response(*args, **kwargs):
-        return AIMessage(
-            content=json.dumps(VALID_LLM_RESPONSE)
-        )
+        return AIMessage(content=json.dumps(VALID_LLM_RESPONSE))
 
     monkeypatch.setattr(
         type(LLMExplainer().llm),
@@ -365,9 +352,7 @@ def test_explain_endpoint(client, monkeypatch):
 
     assert data["explanation"] == VALID_LLM_RESPONSE["explanation"]
     assert data["remediation"] == VALID_LLM_RESPONSE["remediation"]
-    assert data["severity_rationale"] == (
-        VALID_LLM_RESPONSE["severity_rationale"]
-    )
+    assert data["severity_rationale"] == (VALID_LLM_RESPONSE["severity_rationale"])
     assert data["references"]
     assert data["finding_id"]
     assert data["explanation_source"] == "llm"

@@ -95,7 +95,7 @@ async def scan_code(request: ScanRequest) -> ScanResponse:
             except Exception as e:
                 logger.warning(
                     "Failed to attach explanations: %s",
-                e,
+                    e,
                 )
 
         return response

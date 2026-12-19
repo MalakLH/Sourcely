@@ -73,7 +73,7 @@ async def query_agent(request: QueryRequest) -> QueryResponse:
             status_code=400,
             detail="Python code is required for execution.",
         )
-    
+
     start_time = time.time()
 
     try:

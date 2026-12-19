@@ -5,6 +5,7 @@ from app.main import app
 
 client = TestClient(app)
 
+
 @pytest.mark.parametrize(
     "endpoint,query_field",
     [
@@ -35,6 +36,7 @@ def test_reject_unauthorized_execution(
     )
 
     assert response.status_code == 400
+
 
 def test_health():
 

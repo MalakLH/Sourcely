@@ -58,26 +58,20 @@ async def lifespan(app: FastAPI):
 
                 total_chunks += response.chunks_created
 
-                logger.info(
-                    f"Auto-ingested {doc_source}: "
-                    f"{response.chunks_created} chunks"
-                )
+                logger.info(f"Auto-ingested {doc_source}: {response.chunks_created} chunks")
 
-            logger.info(
-                f"Auto-ingestion complete: {total_chunks} total chunks"
-            )
+            logger.info(f"Auto-ingestion complete: {total_chunks} total chunks")
 
         else:
-            logger.info(
-                f"Existing corpus contains {chunk_count} chunks. "
-                "Skipping auto-ingestion."
-            )
+            logger.info(f"Existing corpus contains {chunk_count} chunks. Skipping auto-ingestion.")
 
     except Exception:
         logger.exception("Error during automatic documentation ingestion")
         raise
 
     yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",

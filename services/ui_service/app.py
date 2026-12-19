@@ -647,9 +647,7 @@ def render_welcome_hero():
             st.rerun()
 
     with col3:
-        if st.button(
-            "Execute Python FastAPI example", key="starter_3", use_container_width=True
-        ):
+        if st.button("Execute Python FastAPI example", key="starter_3", use_container_width=True):
             query = "run this code"
             code = """import sqlite3
 from datetime import datetime
@@ -785,14 +783,10 @@ def render_agent_workspace():
                 st.markdown(content)
 
                 if message.get("tool_used"):
-                    st.markdown(
-                        render_tool_pill(message["tool_used"]), unsafe_allow_html=True
-                    )
+                    st.markdown(render_tool_pill(message["tool_used"]), unsafe_allow_html=True)
 
                 if "sources" in message or "metadata" in message:
-                    render_citations(
-                        message.get("sources", []), message.get("metadata", {})
-                    )
+                    render_citations(message.get("sources", []), message.get("metadata", {}))
 
     # Handle pending prompt - show thinking bubble and process
     if "pending_prompt" in st.session_state:
@@ -813,14 +807,11 @@ def render_agent_workspace():
 
         if code:
             result = {
-                "answer": (
-                "Use Sandbox Studio to execute code "
-                "or perform a security scan."
-            ),
-            "tool_used": None,
-            "sources": [],
-            "metadata": {},
-        }
+                "answer": ("Use Sandbox Studio to execute code or perform a security scan."),
+                "tool_used": None,
+                "sources": [],
+                "metadata": {},
+            }
         else:
             result = asyncio.run(client.query_agent(query))
 
@@ -851,9 +842,7 @@ def render_sandbox_studio():
     """Render Sandbox Studio with 2-column layout and 3-tab results dashboard."""
 
     st.markdown("### Sandbox & Security Studio")
-    st.markdown(
-        "Execute code safely and scan for vulnerabilities with AI-powered analysis."
-    )
+    st.markdown("Execute code safely and scan for vulnerabilities with AI-powered analysis.")
 
     # Initialize session state for results
     if "execution_result" not in st.session_state:
@@ -933,9 +922,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
         # Quick sample toggle
         sample_col1, sample_col2 = st.columns(2)
         with sample_col1:
-            if st.button(
-                "Load Clean Sample", key="load_clean", use_container_width=True
-            ):
+            if st.button("Load Clean Sample", key="load_clean", use_container_width=True):
                 st.session_state.current_code = st.session_state.code_samples["clean"]
                 st.rerun()
         with sample_col2:
@@ -944,9 +931,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 key="load_vulnerable",
                 use_container_width=True,
             ):
-                st.session_state.current_code = st.session_state.code_samples[
-                    "vulnerable"
-                ]
+                st.session_state.current_code = st.session_state.code_samples["vulnerable"]
                 st.rerun()
 
         # Code editor
@@ -971,9 +956,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
     # RIGHT COLUMN: SETTINGS PANEL (32%)
     # ========================================================================
     with col_settings:
-        st.markdown(
-            '<div class="glass-card" style="padding: 1.5rem;">', unsafe_allow_html=True
-        )
+        st.markdown('<div class="glass-card" style="padding: 1.5rem;">', unsafe_allow_html=True)
 
         st.markdown("**Studio Controls**")
 
@@ -993,11 +976,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
         )
 
         # Scanners
-        available_scanners = (
-            ["bandit", "semgrep"]
-            if language == "python"
-            else ["semgrep"]
-        )
+        available_scanners = ["bandit", "semgrep"] if language == "python" else ["semgrep"]
 
         scanners = st.multiselect(
             "Scanners",
@@ -1013,8 +992,8 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
             help=(
                 "Generate AI-powered explanations and remediation advice. "
                 "This may significantly increase scan duration."
-                ),
-            )
+            ),
+        )
 
         st.markdown("---")
 
@@ -1069,9 +1048,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                             )
                         )
 
-                        result["request_duration_seconds"] = (
-                            time.monotonic() - request_start
-                        )
+                        result["request_duration_seconds"] = time.monotonic() - request_start
 
                         result["scanned_language"] = language
 
@@ -1116,15 +1093,9 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 if status == "success":
                     st.success("Security scan completed successfully.")
                 elif status == "partial_success":
-                    st.warning(
-                        "Some scanners failed. "
-                        "Available findings are displayed below."
-                    )
+                    st.warning("Some scanners failed. Available findings are displayed below.")
                 else:
-                    st.error(
-                        "Security analysis failed. "
-                        "No reliable scan result is available."
-                    )
+                    st.error("Security analysis failed. No reliable scan result is available.")
 
                 # Scanner failures
                 for scanner, error in scanner_errors.items():
@@ -1147,9 +1118,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                     ("Low", severity_counts.get("LOW", 0)),
                 ]
 
-                for column, (label, value) in zip(
-                    metric_cols, metrics, strict=True
-                ):
+                for column, (label, value) in zip(metric_cols, metrics, strict=True):
                     with column:
                         st.metric(label, value)
 
@@ -1157,9 +1126,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 scanners_used = sec.get("scanners_used", [])
 
                 if scanners_used:
-                    st.caption(
-                        f"Scanners used: {', '.join(scanners_used)}"
-                    )
+                    st.caption(f"Scanners used: {', '.join(scanners_used)}")
 
                 scan_duration = sec.get("scan_duration_seconds", 0)
                 request_duration = sec.get("request_duration_seconds", 0)
@@ -1174,14 +1141,11 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                 # Empty results
                 if not findings:
                     if status == "success":
-                        st.success(
-                            "No security issues detected by the selected scanners."
-                        )
+                        st.success("No security issues detected by the selected scanners.")
                     elif status == "partial_success":
                         st.warning(
-                        "No findings from successful scanners, "
-                        "but the analysis was incomplete."
-                    )
+                            "No findings from successful scanners, but the analysis was incomplete."
+                        )
 
                 # Individual findings
                 for idx, finding in enumerate(findings, 1):
@@ -1196,34 +1160,25 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                     ):
                         st.caption(f"Scanner: {scanner}")
 
-                        st.markdown(
-                            f"**CWE:** {finding.get('cwe_id') or 'N/A'}"
-                        )
+                        st.markdown(f"**CWE:** {finding.get('cwe_id') or 'N/A'}")
 
                         st.markdown("**Description:**")
-                        st.write(
-                            finding.get("description", "No description")
-                        )
+                        st.write(finding.get("description", "No description"))
 
                         if finding.get("code_snippet"):
                             st.markdown("**Vulnerable Code:**")
                             st.code(
                                 finding["code_snippet"],
-                                language=sec.get(
-                                    "scanned_language", "python"
-                                ),
+                                language=sec.get("scanned_language", "python"),
                             )
 
-                        explanation_source = finding.get(
-                            "explanation_source"
-                        )
+                        explanation_source = finding.get("explanation_source")
 
                         if explanation_source == "llm":
                             st.caption("AI-generated explanation")
                         elif explanation_source == "fallback":
                             st.warning(
-                                "LLM unavailable or invalid response. "
-                                "Showing fallback guidance."
+                                "LLM unavailable or invalid response. Showing fallback guidance."
                             )
 
                         if finding.get("explanation"):
@@ -1325,9 +1280,7 @@ print(f"\\nAPI Key loaded: {API_KEY[:10]}...")""",
                     "block_index": 42387,
                     "timestamp": timestamp,
                     "code_hash": code_hash,
-                    "block_hash": hashlib.sha256(
-                        f"{timestamp}{code_hash}".encode()
-                    ).hexdigest(),
+                    "block_hash": hashlib.sha256(f"{timestamp}{code_hash}".encode()).hexdigest(),
                     "previous_hash": "0000a1b2c3d4e5f6789012345678901234567890123456789012345678901234",
                 }
 

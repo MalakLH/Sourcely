@@ -8,9 +8,7 @@ from app.core.config import settings
 from app.schemas.request import ChatRequest
 from app.schemas.response import ChatResponse
 
-logging.basicConfig(
-    level=settings.log_level.upper()
-)
+logging.basicConfig(level=settings.log_level.upper())
 
 app = FastAPI(
     title=settings.app_name,

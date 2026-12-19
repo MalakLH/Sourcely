@@ -31,8 +31,8 @@ def test_router_handles_ollama_network_failure(
 ):
     mock_llm = MagicMock()
 
-    mock_llm.with_structured_output.return_value.invoke.side_effect = (
-        exception_type("Simulated Ollama failure")
+    mock_llm.with_structured_output.return_value.invoke.side_effect = exception_type(
+        "Simulated Ollama failure"
     )
 
     monkeypatch.setattr(
@@ -60,9 +60,7 @@ def test_docs_preserve_citations_when_ollama_fails(
     exception_type,
 ):
     mock_llm = MagicMock()
-    mock_llm.invoke.side_effect = exception_type(
-        "Simulated Ollama failure"
-    )
+    mock_llm.invoke.side_effect = exception_type("Simulated Ollama failure")
 
     monkeypatch.setattr(
         docs_tool,

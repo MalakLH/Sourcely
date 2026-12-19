@@ -60,16 +60,11 @@ def test_parse_valid_llm_response(explainer):
         "[]",
         "null",
         '{"explanation": "Missing fields"}',
-        '{"explanation": 123, "remediation": "Fix", '
-        '"severity_rationale": "Medium"}',
-        '{"explanation": "", "remediation": "Fix", '
-        '"severity_rationale": "Medium"}',
-        '{"explanation": "   ", "remediation": "Fix", '
-        '"severity_rationale": "Medium"}',
-        '{"explanation": "Issue", "remediation": "", '
-        '"severity_rationale": "Medium"}',
-        '{"explanation": "Issue", "remediation": "Fix", '
-        '"severity_rationale": ""}',
+        '{"explanation": 123, "remediation": "Fix", "severity_rationale": "Medium"}',
+        '{"explanation": "", "remediation": "Fix", "severity_rationale": "Medium"}',
+        '{"explanation": "   ", "remediation": "Fix", "severity_rationale": "Medium"}',
+        '{"explanation": "Issue", "remediation": "", "severity_rationale": "Medium"}',
+        '{"explanation": "Issue", "remediation": "Fix", "severity_rationale": ""}',
     ],
 )
 def test_reject_invalid_llm_response(explainer, response):
@@ -87,35 +82,22 @@ def test_cwe_reference_generation(explainer, security_finding):
 
     cwe_number = security_finding.cwe_id.removeprefix("CWE-")
 
-    expected_url = (
-        f"https://cwe.mitre.org/data/definitions/{cwe_number}.html"
-    )
+    expected_url = f"https://cwe.mitre.org/data/definitions/{cwe_number}.html"
 
     assert expected_url in references
 
-    assert (
-        "https://owasp.org/www-project-top-ten/"
-        in references
-    )
+    assert "https://owasp.org/www-project-top-ten/" in references
 
 
 def test_references_without_cwe(explainer, security_finding):
     """Missing CWE metadata must not generate invalid references."""
-    finding = security_finding.model_copy(
-        update={"cwe_id": None}
-    )
+    finding = security_finding.model_copy(update={"cwe_id": None})
 
     references = explainer._build_references(finding)
 
-    assert (
-        "https://owasp.org/www-project-top-ten/"
-        in references
-    )
+    assert "https://owasp.org/www-project-top-ten/" in references
 
-    assert not any(
-        "cwe.mitre.org" in reference
-        for reference in references
-    )
+    assert not any("cwe.mitre.org" in reference for reference in references)
 
 
 # ===== Fallback explanation =====
@@ -202,9 +184,7 @@ def test_valid_model_output(
     from langchain_core.messages import AIMessage
 
     def valid_response(*args, **kwargs):
-        return AIMessage(
-            content=json.dumps(VALID_LLM_RESPONSE)
-        )
+        return AIMessage(content=json.dumps(VALID_LLM_RESPONSE))
 
     monkeypatch.setattr(
         type(explainer.llm),
@@ -219,17 +199,11 @@ def test_valid_model_output(
 
     assert result.explanation_source == "llm"
 
-    assert result.explanation == (
-        VALID_LLM_RESPONSE["explanation"]
-    )
+    assert result.explanation == (VALID_LLM_RESPONSE["explanation"])
 
-    assert result.remediation == (
-        VALID_LLM_RESPONSE["remediation"]
-    )
+    assert result.remediation == (VALID_LLM_RESPONSE["remediation"])
 
-    assert result.severity_rationale == (
-        VALID_LLM_RESPONSE["severity_rationale"]
-    )
+    assert result.severity_rationale == (VALID_LLM_RESPONSE["severity_rationale"])
 
     assert result.references
 
@@ -251,9 +225,7 @@ async def test_batch_explanation_preserves_findings(
     from langchain_core.messages import AIMessage
 
     def valid_response(*args, **kwargs):
-        return AIMessage(
-            content=json.dumps(VALID_LLM_RESPONSE)
-        )
+        return AIMessage(content=json.dumps(VALID_LLM_RESPONSE))
 
     monkeypatch.setattr(
         type(explainer.llm),
@@ -263,9 +235,7 @@ async def test_batch_explanation_preserves_findings(
 
     findings = [
         security_finding,
-        security_finding.model_copy(
-            update={"line": security_finding.line + 1}
-        ),
+        security_finding.model_copy(update={"line": security_finding.line + 1}),
     ]
 
     results = await explainer.explain_findings_batch(
@@ -275,9 +245,6 @@ async def test_batch_explanation_preserves_findings(
 
     assert len(results) == len(findings)
 
-    assert all(
-        result.explanation_source == "llm"
-        for result in results
-    )
+    assert all(result.explanation_source == "llm" for result in results)
 
     assert results[0].finding_id != results[1].finding_id

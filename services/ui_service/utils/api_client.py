@@ -114,9 +114,7 @@ class SourcelyAPIClient:
             response.raise_for_status()
             return response.json()
 
-    async def explain_finding(
-        self, finding: dict, code_context: str | None = None
-    ) -> dict:
+    async def explain_finding(self, finding: dict, code_context: str | None = None) -> dict:
         """
         Get LLM explanation for a security finding.
 
@@ -132,7 +130,7 @@ class SourcelyAPIClient:
             150.0,
             connect=5.0,
         )
-        
+
         async with httpx.AsyncClient(timeout=explanation_timeout) as client:
             response = await client.post(
                 f"{self.scanner_url}/explain",

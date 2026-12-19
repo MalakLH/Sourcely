@@ -53,8 +53,7 @@ class ScanRequest(BaseModel):
 
     code: str | None = Field(None, description="Code content to scan (for inline scanning)")
     file_path: str | None = Field(
-        default=None, 
-        description="Server-side file scanning is not supported"
+        default=None, description="Server-side file scanning is not supported"
     )
     language: str | None = Field(
         None, description="Programming language (python, javascript, etc.)"

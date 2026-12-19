@@ -122,15 +122,9 @@ def test_partial_success_preserves_real_findings(monkeypatch):
     assert "semgrep" in response.scanner_errors
     assert response.total_findings > 0
 
-    assert all(
-        finding.scanner == "bandit"
-        for finding in response.findings
-    )
+    assert all(finding.scanner == "bandit" for finding in response.findings)
 
-    assert any(
-        finding.rule_id == "B307"
-        for finding in response.findings
-    )
+    assert any(finding.rule_id == "B307" for finding in response.findings)
 
 
 def test_all_scanners_fail(monkeypatch):

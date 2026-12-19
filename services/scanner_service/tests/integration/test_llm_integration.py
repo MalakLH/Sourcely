@@ -50,10 +50,7 @@ def test_real_llm_scan_integration(client):
     assert data["scanner_errors"] == {}
 
     finding = next(
-        (
-            f for f in data["findings"]
-            if f["rule_id"] == "B307"
-        ),
+        (f for f in data["findings"] if f["rule_id"] == "B307"),
         None,
     )
 

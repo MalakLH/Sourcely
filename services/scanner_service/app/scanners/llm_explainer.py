@@ -40,9 +40,7 @@ class LLMExplainer:
             "line": finding.line,
             "cwe": finding.cwe_id,
             "code_snippet": finding.code_snippet,
-            "additional_context": (
-                code_context[:4000] if code_context else None
-            ),
+            "additional_context": (code_context[:4000] if code_context else None),
         }
 
         prompt = f"""
@@ -113,9 +111,7 @@ Do not invent vulnerabilities or change the scanner's severity.
             value = parsed.get(field)
 
             if not isinstance(value, str) or not value.strip():
-                raise ValueError(
-                    f"Missing or invalid explanation field: {field}"
-                )
+                raise ValueError(f"Missing or invalid explanation field: {field}")
 
             result[field] = value.strip()
 
@@ -125,10 +121,7 @@ Do not invent vulnerabilities or change the scanner's severity.
     def _finding_id(finding: ScanFinding) -> str:
         """Build an identifier for a finding."""
 
-        return (
-            f"{finding.scanner}-{finding.rule_id}-"
-            f"{finding.line}-{finding.column}"
-        )
+        return f"{finding.scanner}-{finding.rule_id}-{finding.line}-{finding.column}"
 
     @staticmethod
     def _build_references(finding: ScanFinding) -> list[str]:
@@ -141,9 +134,7 @@ Do not invent vulnerabilities or change the scanner's severity.
 
             if match:
                 cwe_number = match.group(1)
-                references.append(
-                    f"https://cwe.mitre.org/data/definitions/{cwe_number}.html"
-                )
+                references.append(f"https://cwe.mitre.org/data/definitions/{cwe_number}.html")
 
         references.append("https://owasp.org/www-project-top-ten/")
 

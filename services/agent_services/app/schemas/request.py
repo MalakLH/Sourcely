@@ -8,4 +8,4 @@ class ChatRequest(BaseModel):
     execute_code: bool = Field(
         default=False,
         description="Explicitly authorize sandbox execution",
-)
+    )

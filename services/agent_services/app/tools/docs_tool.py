@@ -145,12 +145,12 @@ Documentation:
         return answer_with_metadata, sources
 
     except (
-    LangChainException,
-    httpx.RequestError,
-    OSError,
-    TimeoutError,
-    ValueError,
-) as e:
+        LangChainException,
+        httpx.RequestError,
+        OSError,
+        TimeoutError,
+        ValueError,
+    ) as e:
         logger.error(f"Error generating LLM answer: {e}")
         return format_cited_answer_fallback(retrieval_response)
 
